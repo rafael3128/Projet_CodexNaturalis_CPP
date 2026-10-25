@@ -2,9 +2,10 @@
 #include<string>
 //#include<> la plateau
 
-// ---------------- Classe joueur------------------
+// ---------------- Classe joueur et Main ------------------
 
 class Plateau;
+class Carte;
 class Main;
 
 enum Couleur {
@@ -15,6 +16,7 @@ enum Couleur {
     VIOLET    // Par défaut = 4
 };
 
+// ------------------- JOUEUR---------------------
 class Joueur{
     private:
         size_t id;
@@ -43,9 +45,31 @@ class Joueur{
         const std::string& getNom() const { return nom; }
         Couleur getCouleur() const { return couleur; }
         int getScore() const { return score; }
+};
 
+// ---------------------- MAIN --------------------------
 
+class Main{
+    private:
+        int maxCarte;
+        int nbCarte;
+        Carte ** carteMain;
+    public:
+        // Constructeur de main : aucune carte à la base, se remplira en début de partie
+        Main(): maxCarte(3), nbCarte(0), carteMain(new Carte*[maxCarte]){}
 
+        // Destructeur de main : ne détruit pas les cartes, uniquement le tableau qui les contient
+        ~Main(){
+            delete[] carteMain;
+        }
+
+        // Interdiction de la copie et affectation
+        Main(const Main&) = delete;
+        Main& operator=(const Main&) = delete;
+
+        // getteurs
+        int getNbCarte() const{return nbCarte;}
+        int getMaxCarte() const{return maxCarte;}
 
 
 
