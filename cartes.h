@@ -52,7 +52,7 @@ public :
   std::vector<Ressource> getRessource() const {return sequenceRes;}
   std::vector<Objet> getObjet() const {return sequenceObj;}
   std::vector<schema> getSchema() const {return schemaCarte;}
-  unsigned int calculerScore(/*Plateau du joueur qui possède la carte*/) // WIP => quand on aura mis au point la structure d'un plateau  
+  unsigned int calculerScore(/*Plateau du joueur qui possède la carte*/) {} // WIP => quand on aura mis au point la structure d'un plateau  
 };
 
 enum Etat{
@@ -105,22 +105,66 @@ class CarteCoins : public Carte {
 private : 
   TypeCarte type;
   bool recto;
-  std::vector<Coin*> coinsRecto;
-  std::vector<Coin*> coinsVerso;
+  std::array<Coin*,4> coinsRecto;
+  std::array<Coin*,4> coinsVerso;
   Couleur couleur;
   bool placee;
 public : 
-  CarteCoins(TypeCarte t, std::vector<Coin*> cr, std::vector<Coin*> cv, Couleur c) : type(t), coinsRecto(cr), coinsVerso(cv), couleur(c), recto(TRUE), placee(FALSE) {}
+  CarteCoins(bool c=TRUE, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(TRUE), placee(FALSE) {}
   TypeCarte getType() const {return type;}
   bool getRecto() const {return recto;}
-  std::vector<Coin*> getCoinsRecto() const {return coinsRecto;}
-  std::vector<Coin*> getCoinsVerso() const {return coinsVerso;}
+  std::array<Coin*,4> getCoinsRecto() const {return coinsRecto;}
+  std::array<Coin*,4> getCoinsVerso() const {return coinsVerso;}
   Couleur getCouleur() const {return couleur;}
   bool getPlacee() const {return placee;}
-  ~CarteCoins();//WIP => il faut détruire les coins aussi
+  ~CarteCoins() {};//WIP => il faut détruire les coins aussi
   void Placer(/*Plateau du joueur qui possède la carte*/) {placee=True; /*Placement de la carte*/ };
   void Retourner() {if(recto==TRUE) {recto=FALSE;} else {recto=TRUE;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
+  };
+  
+class CarteRessource : public CarteCoins {
+private : 
+public : 
+  CarteResource(bool c, unsigned int i, TypeCarte t=ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : CarteCoins(c, i, t, cr, cv, co) {}
+  std::vector<Ressource> CompterRessourcesVisible();//WIP{};
+};
 
+enum ConditionScore{
+rien,
+coin,
+plume,
+encre,
+parchemin}
+
+class CarteDorure : public CarteCoins {
+private : 
+  unsigned int score;
+  std::vector<Ressource> conditionPlacement;
+  ConditionScore conditionScore;
+public : 
+  CarteDorure(bool c=TRUE, unsigned int i, TypeCarte t=dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::vector<Ressource> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
+  conditionPlacement(cp), conditionScore(cs) {}
+  unsigned int getScore() const {return score;}
+  std::vector<Ressource> getConditionPlacement() const {return conditionPlacement;}
+  ConditionScore getConditionScore() const {return conditionScore;}
+  unsigned int CalculerScore(/*Plateau du joueur qui possède la carte*/){if(conditionScore==rien) {unsigned int res=score;} else {unsigned int res=0; res= score*(/*Fonction qui compte le nombre de symbole sur le plateau*/(conditionScore));} return res;}
+  bool VerifierCondition(/*Plateau du joueur qui possède la carte*/) { for (Ressource r : conditionPlacement) {
+    if (/*Fonction qui compte le nombre de symbole sur le plateau*/(r)<1) { // Porblème si on a plusiuers fois le même symbole du coup WIP
+        return FALSE;} return TRUE;}}
+  void Placer(/*Plateau du joueur qui possède la carte*/) {if (this.VerifierCondition(/*Plateau du joueur qui possède la carte*/)==FALSE) {cout<<"La condition n'est pas vérifiée, le placement est impossible";} else {
+  this.CarteCoins::Placer(/*Plateau du joueur qui possède la carte*/);}}
+  };
+
+
+class CarteDepart : public CarteCoins {
+private : 
+  std::vector<Symbole> symbolesCentrauxVerso;
+public : 
+  CarteDepart(bool c=TRUE, unsigned int i, TypeCarte t=depart, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co=gris, std::vector<Symbole> scv) :  CarteCoins(c, i, t, cr, cv, co), symbolesCentrauxVerso(scv) {}
+  std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
 };
   
 
+
+  // Les constructeurs ne possèdent pas toutes les contraintes => exemple carte de départ a des coins qui ne puevent pas être cachés  
+  
