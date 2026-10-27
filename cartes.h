@@ -19,17 +19,27 @@ objet,
 ressource,
 schema};
 
-enum Symbole {
+enum Ressource {
 insecte,
 animal,
 plante, 
 champignon};
 
+enum Objet{
+plume,
+encre,
+parchemin}
+
+enum Schema {
+pos1,
+pos2,
+...} //WIP
 
 class CarteObjectif : Public Carte {
 private : 
   unsigned int socre;
   Condition TypeCondition;
-  sequenceRes : resource[3]
-  sequenceObj : objet[2..3]
-  schémaCarte : ???
+  std::vector<Ressource> sequenceRes;
+  std::vector<Objet> sequenceObj;
+  std::vector<schema> schemaCarte;
+public : 
