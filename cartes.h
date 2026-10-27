@@ -166,5 +166,5 @@ public :
   
 
 
-  // Les constructeurs ne possèdent pas toutes les contraintes => exemple carte de départ a des coins qui ne puevent pas être cachés  
+  // Les constructeurs ne possèdent pas toutes les contraintes => exemple carte de départ a des coins qui ne puevent pas être cachés , les destructeurs aussi 
   
