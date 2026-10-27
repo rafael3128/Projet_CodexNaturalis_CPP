@@ -11,4 +11,4 @@ public:
 Carte(bool c, unsigned int i) : coin(c) id(i) {};
 unsigned int getId const {return id;}
 bool getCoin const {return coin;}
-
+~Carte = default;
