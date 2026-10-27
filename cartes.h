@@ -87,6 +87,40 @@ public :
   Carte& getCarte() const {return carte;}
   void couvrir() {etat=recouvert;}
   void findepartie() {if (etat==recouvert) { if(symbole!=NULL) {etat=visible;}  else { etat = cache;}}} //on remet le coin à son état original => si il a été recouvert durant la partie
+};
 
+enum TypeCarte {
+ressource,
+dorure,
+depart};
 
+enum Couleur {
+rouge,
+vert,
+bleu,
+violet,
+gris};
+
+class CarteCoins : public Carte {
+private : 
+  TypeCarte type;
+  bool recto;
+  std::vector<Coin*> coinsRecto;
+  std::vector<Coin*> coinsVerso;
+  Couleur couleur;
+  bool placee;
+public : 
+  CarteCoins(TypeCarte t, std::vector<Coin*> cr, std::vector<Coin*> cv, Couleur c) : type(t), coinsRecto(cr), coinsVerso(cv), couleur(c), recto(TRUE), placee(FALSE) {}
+  TypeCarte getType() const {return type;}
+  bool getRecto() const {return recto;}
+  std::vector<Coin*> getCoinsRecto() const {return coinsRecto;}
+  std::vector<Coin*> getCoinsVerso() const {return coinsVerso;}
+  Couleur getCouleur() const {return couleur;}
+  bool getPlacee() const {return placee;}
+  ~CarteCoins();//WIP => il faut détruire les coins aussi
+  void Placer(/*Plateau du joueur qui possède la carte*/) {placee=True; /*Placement de la carte*/ };
+  void Retourner() {if(recto==TRUE) {recto=FALSE;} else {recto=TRUE;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
+
+};
+  
 
