@@ -46,7 +46,7 @@ private :
   std::vector<schema> schemaCarte;
 public :
   CarteObjectif(bool c, unsigned int i, unsigned int s, Condition cond, std::vector<Ressource> res, std::vector<Objet> obj, std::vector<Schema> sch) : Carte(c, i),
-  score(s), typeCondition(cond), sequenceRes(cond == ressource ? res : std::vector<Ressource>{}), sequenceObj(cond == objet ? obj : std::vector<Objet>{}), schemaCarte(cond == schema ? sch : std::vector<Schema>{}) {}// on initilisa que la sequence de la condition
+  score(s), typeCondition(cond), sequenceRes(cond == ressource ? res), sequenceObj(cond == objet ? obj), schemaCarte(cond == schema ? sch) {}// on initilisa que la sequence de la condition
   unsigned int getScore() const {return score;}
   Condition getCondition() const {return TypeCondition;}
   std::vector<Ressource> getRessource() const {return sequenceRes;}
@@ -109,16 +109,20 @@ private :
   std::array<Coin*,4> coinsVerso;
   Couleur couleur;
   bool placee;
+  int posx;
+  int posy;
 public : 
-  CarteCoins(bool c=TRUE, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(TRUE), placee(FALSE) {}
+  CarteCoins(bool c=TRUE, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(TRUE), placee(FALSE) , posx(NULL), posy(NULL) {}
   TypeCarte getType() const {return type;}
   bool getRecto() const {return recto;}
   std::array<Coin*,4> getCoinsRecto() const {return coinsRecto;}
   std::array<Coin*,4> getCoinsVerso() const {return coinsVerso;}
   Couleur getCouleur() const {return couleur;}
   bool getPlacee() const {return placee;}
+  int getPosx() const {return posx;}
+  int getPosy() const {return posy;}
   ~CarteCoins() {};//WIP => il faut détruire les coins aussi
-  void Placer(/*Plateau du joueur qui possède la carte*/) {placee=True; /*Placement de la carte*/ };
+  void Placer(int x, int y, /*Plateau du joueur qui possède la carte*/) {placee=True; posx=x; posy=y;/*Placement de la carte*/ };
   void Retourner() {if(recto==TRUE) {recto=FALSE;} else {recto=TRUE;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
   };
   
