@@ -14,7 +14,7 @@ public:
     PisteScore() = default;
 
     // Ajouter un pion
-    void ajouterPiao(Pion* pion) {
+    void ajouterPion(Pion* pion) {
         if (pion != nullptr) {
             pions.push_back(pion);
         }
