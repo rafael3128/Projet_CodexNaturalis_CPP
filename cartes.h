@@ -51,8 +51,11 @@ class CarteObjectif : public Carte {
     std::vector<schema> schemaCarte;
   public :
     // constructeur
-    CarteObjectif(bool c, unsigned int i, unsigned int s, Condition cond, std::vector<Ressource> res, std::vector<Objet> obj, std::vector<Schema> sch) : Carte(c, i),
-    score(s), typeCondition(cond), sequenceRes(cond == ressource ? res), sequenceObj(cond == objet ? obj), schemaCarte(cond == schema ? sch) {}// on initilisa que la sequence de la condition
+    CarteObjectif(bool c, unsigned int i, unsigned int s, Condition cond, std::vector<Ressource> res, std::vector<Objet> obj, std::vector<Schema> sch) 
+    : Carte(c, i), score(s), TypeCondition(cond), 
+      sequenceRes(cond == Condition::ressource ? res : std::vector<Ressource>()), 
+      sequenceObj(cond == Condition::objet ? obj : std::vector<Objet>()), 
+      schemaCarte(cond == Condition::schema ? sch : std::vector<Schema>()) {}// on initilisa que la sequence de la condition
     // getteur
     unsigned int getScore() const {return score;}
     Condition getCondition() const {return TypeCondition;}
