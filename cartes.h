@@ -52,11 +52,13 @@ class CarteObjectif : public Carte {
   public :
     // constructeur
     CarteObjectif(bool c, unsigned int i, unsigned int s, Condition cond, std::vector<Ressource> res, std::vector<Objet> obj, std::vector<Schema> sch) 
-    : Carte(c, i), score(s), TypeCondition(cond), 
+    : Carte(c, i), score(s>0 ? s : unsigned int), TypeCondition(cond), 
       sequenceRes(cond == Condition::ressource ? res : std::vector<Ressource>()), 
       sequenceObj(cond == Condition::objet ? obj : std::vector<Objet>()), 
-      schemaCarte(cond == Condition::schema ? sch : std::vector<Schema>()) {}// on initilisa que la sequence de la condition
-    // getteur
+      schemaCarte(cond == Condition::schema ? sch : std::vector<Schema>()) {
+      if (c!=FALSE) throw /*Classe Exception => carte objectif ne peut pas avoir de coins*/;
+      }// on initilise que la sequence de la condition
+    // getteurs
     unsigned int getScore() const {return score;}
     Condition getCondition() const {return TypeCondition;}
     std::vector<Ressource> getRessource() const {return sequenceRes;}
@@ -64,7 +66,11 @@ class CarteObjectif : public Carte {
     std::vector<schema> getSchema() const {return schemaCarte;}
     // méthodes
     unsigned int calculerScore(/*Plateau du joueur qui possède la carte*/) {} // WIP => quand on aura mis au point la structure d'un plateau  
-  };
+ 
+  // destructeur
+    ~CarteObjectif()=default;
+ };
+
 
 enum class Etat{
 visible,
@@ -82,7 +88,11 @@ parchemin,
 vide};
 
 
-// pas de destructeur ?
+// pas de destructeur ? => default pour classe carteobjectif , il n'y a pas de d'objet composé par cette classe
+
+
+
+
 class Coin { 
   private : 
     unsigned int position;
@@ -98,13 +108,13 @@ class Coin {
         : position((p >= 1 && p <= 4) ? p : 1), 
           etat(e), 
           symbole(e != Etat::cache ? s : Symbole::vide) {}
-    // getteur 
+    // getteurs 
     unsigned int getPosition() const {return position;}
     Etat getEtat() const {return etat;}
     Symbole getSymbole() const {return symbole;}
     Carte& getCarte() const {return carte;}
     // méthodes
-    void couvrir() {etat=recouvert;}
+    void couvrir() {etat=Etat::recouvert;}
     void findepartie() {
         if (etat == Etat::recouvert) { 
             etat = (symbole != Symbole::vide) ? Etat::visible : Etat::cache;
@@ -136,8 +146,12 @@ class CarteCoins : public Carte {
     int posy;
   public : 
     // constructeur
-    CarteCoins(bool c=true, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {}
-    // getteur
+    CarteCoins(bool c=true, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co!=Couleur::gris ? co : Couleur), recto(true), placee(false) , posx(0), posy(0) {
+      for (int i = 0; i < 4; i++) {
+            if(i!=cr.getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/;
+            if(i!=cv.getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/; //=> idem pour le verso
+    }
+    // getteurs
     TypeCarte getType() const {return type;}
     bool getRecto() const {return recto;}
     std::array<Coin*,4> getCoinsRecto() const {return coinsRecto;}
@@ -147,7 +161,11 @@ class CarteCoins : public Carte {
     int getPosx() const {return posx;}
     int getPosy() const {return posy;}
     // destructeur
-    ~CarteCoins() {};//WIP => il faut détruire les coins aussi
+    ~CarteCoins() {
+       for (int i = 0; i < 4; i++) {
+            delete coinsRecto[i];
+            delete coinsVerso[i];
+        }} // on  détruit aussi les coins pointés par la carte
     // méthodes
     void Placer(int x, int y, /*Plateau du joueur qui possède la carte*/) {placee=true; posx=x; posy=y;/*Placement de la carte*/ };
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
@@ -157,7 +175,7 @@ class CarteRessource : public CarteCoins {
 private : 
 public : 
   CarteRessource(bool c, unsigned int i, TypeCarte t=TypeCarte::ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : CarteCoins(c, i, t, cr, cv, co) {}
-  std::vector<Ressource> CompterRessourcesVisible();//WIP{};
+  std::vector<Ressource> CompterRessourcesVisible(){};//WIP
 };
 
 enum class ConditionScore{
@@ -194,11 +212,11 @@ class CarteDepart : public CarteCoins {
   private : 
     std::vector<Symbole> symbolesCentrauxVerso;
   public : 
-    CarteDepart(bool c=true, unsigned int i, TypeCarte t=TypeCarte::depart, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co=gris, std::vector<Symbole> scv) :  CarteCoins(c, i, t, cr, cv, co), symbolesCentrauxVerso(scv) {}
+    CarteDepart(bool c=true, unsigned int i, TypeCarte t=TypeCarte::depart, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co=Couleur::gris, std::vector<Symbole> scv) :  CarteCoins(c, i, t, cr, cv, co), symbolesCentrauxVerso(scv) {}
     std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
 };
   
 
 
-  // Les constructeurs ne possèdent pas toutes les contraintes => exemple carte de départ a des coins qui ne puevent pas être cachés , les destructeurs aussi 
+  // Les constructeurs ne possèdent pas toutes les contraintes => exemple carte de départ a des coins qui ne puevent pas être cachés 
   
