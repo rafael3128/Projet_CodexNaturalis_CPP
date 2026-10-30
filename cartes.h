@@ -1,5 +1,7 @@
 #include <iostream>
 #include <string>
+#include <vector>
+#include <array>
 
 using namespace std;
 
@@ -48,22 +50,23 @@ class CarteObjectif : public Carte {
     Condition TypeCondition;
     std::vector<Ressource> sequenceRes;
     std::vector<Objet> sequenceObj;
-    std::vector<schema> schemaCarte;
+    std::vector<Schema> schemaCarte;
   public :
     // constructeur
     CarteObjectif(bool c, unsigned int i, unsigned int s, Condition cond, std::vector<Ressource> res, std::vector<Objet> obj, std::vector<Schema> sch) 
-    : Carte(c, i), score(s>0 ? s : unsigned int), TypeCondition(cond), 
+    : Carte(c, i), score(s), TypeCondition(cond), 
       sequenceRes(cond == Condition::ressource ? res : std::vector<Ressource>()), 
       sequenceObj(cond == Condition::objet ? obj : std::vector<Objet>()), 
       schemaCarte(cond == Condition::schema ? sch : std::vector<Schema>()) {
       if (c!=false) throw /*Classe Exception => carte objectif ne peut pas avoir de coins*/;
+      if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;
       }// on initilise que la sequence de la condition
     // getteurs
     unsigned int getScore() const {return score;}
     Condition getCondition() const {return TypeCondition;}
     std::vector<Ressource> getRessource() const {return sequenceRes;}
     std::vector<Objet> getObjet() const {return sequenceObj;}
-    std::vector<schema> getSchema() const {return schemaCarte;}
+    std::vector<Schema> getSchema() const {return schemaCarte;}
     // méthodes
     unsigned int calculerScore(/*Plateau du joueur qui possède la carte*/) {} // WIP => quand on aura mis au point la structure d'un plateau  
  
@@ -98,7 +101,6 @@ class Coin {
     unsigned int position;
     Etat etat;
     Symbole symbole;
-    const Carte& carte; // carte auquel le coin appartient
 
     Coin(const Coin&) = default;
     Coin& operator=(const Coin&) = default; // privé pcq on pourrait en avoir besoin 
@@ -107,12 +109,11 @@ class Coin {
     Coin(unsigned int p, Etat e, Symbole s) 
         : position((p >= 1 && p <= 4) ? p : 1), 
           etat(e), 
-          symbole(e != Etat::cache ? s : Symbole::vide) {}
+          symbole(e != Etat::cache ? s : Symbole) {}
     // getteurs 
     unsigned int getPosition() const {return position;}
     Etat getEtat() const {return etat;}
     Symbole getSymbole() const {return symbole;}
-    Carte& getCarte() const {return carte;}
     // méthodes
     void couvrir() {etat=Etat::recouvert;}
     void findepartie() {
@@ -148,8 +149,10 @@ class CarteCoins : public Carte {
     // constructeur
     CarteCoins(bool c=true, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co!=Couleur::gris ? co : Couleur), recto(true), placee(false) , posx(0), posy(0) {
       for (int i = 0; i < 4; i++) {
-            if(i!=cr.getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/;
-            if(i!=cv.getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/; //=> idem pour le verso
+            if(i+1!=coinsRecto[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/;
+            if(i+1!=coinsVerso[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/; //=> idem pour le verso
+            if(coinsRecto[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
+            if(coinsVerso[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
     }
     // getteurs
     TypeCarte getType() const {return type;}
@@ -170,7 +173,7 @@ class CarteCoins : public Carte {
     /*void Placer(int x, int y, /*Plateau du joueur qui possède la carte*/) {placee=true; posx=x; posy=y;/*Placement de la carte };*/
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
     void setPlacer() {if(placee==false) {placee=true;}}
-    void setPosition(int x, int y) {posx=x; posy=y;}
+    void setPosition(int x, int y) {if(placee==true) posx=x; posy=y; else {throw erreur;}}
   };
   
 class CarteRessource : public CarteCoins {
@@ -195,7 +198,7 @@ private :
 public : 
   // constructeur
   CarteDorure(bool c=true, unsigned int i, TypeCarte t=TypeCarte::dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::vector<Ressource> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
-  conditionPlacement(cp), conditionScore(cs) {}
+  conditionPlacement(cp), conditionScore(cs), score(s) {if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;}
   //getteur
   unsigned int getScore() const {return score;}
   std::vector<Ressource> getConditionPlacement() const {return conditionPlacement;}
