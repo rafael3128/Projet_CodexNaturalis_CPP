@@ -21,23 +21,23 @@ class Carte {
     bool getCoin() const {return coin;}
 };
 
-enum Condition {
+enum class Condition {
 objet,
 ressource,
 schema};
 
-enum Ressource {
+enum class Ressource {
 insecte,
 animal,
 plante, 
 champignon};
 
-enum Objet{
+enum class Objet{
 plume,
 encre,
 parchemin};
 
-enum Schema {
+enum class Schema {
 pos1,
 pos2,
 ...}; //WIP
@@ -66,12 +66,12 @@ class CarteObjectif : public Carte {
     unsigned int calculerScore(/*Plateau du joueur qui possède la carte*/) {} // WIP => quand on aura mis au point la structure d'un plateau  
   };
 
-enum Etat{
+enum class Etat{
 visible,
 cache,
 recouvert};
 
-enum Symbole {
+enum class Symbole {
 insecte,
 animal,
 plante, 
@@ -112,12 +112,12 @@ class Coin {
     } //on remet le coin à son état original => si il a été recouvert durant la partie
 };
 
-enum TypeCarte {
+enum class TypeCarte {
 ressource,
 dorure,
 depart};
 
-enum Couleur {
+enum class Couleur {
 rouge,
 vert,
 bleu,
@@ -156,11 +156,11 @@ class CarteCoins : public Carte {
 class CarteRessource : public CarteCoins {
 private : 
 public : 
-  CarteResource(bool c, unsigned int i, TypeCarte t=ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : CarteCoins(c, i, t, cr, cv, co) {}
+  CarteRessource(bool c, unsigned int i, TypeCarte t=TypeCarte::ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : CarteCoins(c, i, t, cr, cv, co) {}
   std::vector<Ressource> CompterRessourcesVisible();//WIP{};
 };
 
-enum ConditionScore{
+enum class ConditionScore{
 rien,
 coin,
 plume,
@@ -174,7 +174,7 @@ private :
   ConditionScore conditionScore;
 public : 
   // constructeur
-  CarteDorure(bool c=true, unsigned int i, TypeCarte t=dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::vector<Ressource> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
+  CarteDorure(bool c=true, unsigned int i, TypeCarte t=TypeCarte::dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::vector<Ressource> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
   conditionPlacement(cp), conditionScore(cs) {}
   //getteur
   unsigned int getScore() const {return score;}
@@ -194,7 +194,7 @@ class CarteDepart : public CarteCoins {
   private : 
     std::vector<Symbole> symbolesCentrauxVerso;
   public : 
-    CarteDepart(bool c=true, unsigned int i, TypeCarte t=depart, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co=gris, std::vector<Symbole> scv) :  CarteCoins(c, i, t, cr, cv, co), symbolesCentrauxVerso(scv) {}
+    CarteDepart(bool c=true, unsigned int i, TypeCarte t=TypeCarte::depart, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co=gris, std::vector<Symbole> scv) :  CarteCoins(c, i, t, cr, cv, co), symbolesCentrauxVerso(scv) {}
     std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
 };
   
