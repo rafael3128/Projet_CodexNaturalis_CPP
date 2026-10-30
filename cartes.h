@@ -56,7 +56,7 @@ class CarteObjectif : public Carte {
       sequenceRes(cond == Condition::ressource ? res : std::vector<Ressource>()), 
       sequenceObj(cond == Condition::objet ? obj : std::vector<Objet>()), 
       schemaCarte(cond == Condition::schema ? sch : std::vector<Schema>()) {
-      if (c!=FALSE) throw /*Classe Exception => carte objectif ne peut pas avoir de coins*/;
+      if (c!=false) throw /*Classe Exception => carte objectif ne peut pas avoir de coins*/;
       }// on initilise que la sequence de la condition
     // getteurs
     unsigned int getScore() const {return score;}
@@ -88,7 +88,7 @@ parchemin,
 vide};
 
 
-// pas de destructeur ? => default pour classe carteobjectif , il n'y a pas de d'objet composé par cette classe
+// pas de destructeur ? => default pour classe carteobjectif , il n'y a pas de d'objet composé par cette classe (à moins que tu parles de coin dans ce cas la c'est cartecoins qui gère)
 
 
 
