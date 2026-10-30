@@ -167,8 +167,10 @@ class CarteCoins : public Carte {
             delete coinsVerso[i];
         }} // on  détruit aussi les coins pointés par la carte
     // méthodes
-    void Placer(int x, int y, /*Plateau du joueur qui possède la carte*/) {placee=true; posx=x; posy=y;/*Placement de la carte*/ };
+    /*void Placer(int x, int y, /*Plateau du joueur qui possède la carte*/) {placee=true; posx=x; posy=y;/*Placement de la carte };*/
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
+    void setPlacer() {if(placee==false) {placee=true;}}
+    void setPosition(int x, int y) {posx=x; posy=y;}
   };
   
 class CarteRessource : public CarteCoins {
@@ -200,11 +202,11 @@ public :
   ConditionScore getConditionScore() const {return conditionScore;}
   //méthodes
   unsigned int CalculerScore(/*Plateau du joueur qui possède la carte*/){if(conditionScore==rien) {unsigned int res=score;} else {unsigned int res=0; res= score*(/*Fonction qui compte le nombre de symbole sur le plateau*/(conditionScore));} return res;}
-  bool VerifierCondition(/*Plateau du joueur qui possède la carte*/) { for (Ressource r : conditionPlacement) {
+  /*bool VerifierCondition(/*Plateau du joueur qui possède la carte*/) { for (Ressource r : conditionPlacement) {
     if (/*Fonction qui compte le nombre de symbole sur le plateau*/(r)<1) { // Porblème si on a plusiuers fois le même symbole du coup WIP
         return false;} return true;}}
   void Placer(/*Plateau du joueur qui possède la carte*/) {if (this->VerifierCondition(/*Plateau du joueur qui possède la carte*/)==false) {cout<<"La condition n'est pas vérifiée, le placement est impossible";} else {
-  this->CarteCoins::Placer(/*Plateau du joueur qui possède la carte*/);}}
+  this->CarteCoins::Placer(/*Plateau du joueur qui possède la carte*/);}} */
   };
 
 
