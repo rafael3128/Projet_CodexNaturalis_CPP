@@ -42,4 +42,31 @@ public:
     unsigned int getNbJoueurs() const {
         return nbJoueurs;
     }
+
+    Carte* piocherRessource() {
+        return piocheRessource.piocher();
+    }
+
+    Carte* piocherDorure() {
+        return piocheDorure.piocher();
+    }
+
+    bool ressourcesVides() const {
+        return piocheRessource.estVide();
+    }
+
+    bool doruresVides() const {
+        return piocheDorure.estVide();
+    }
+
+    bool estTerminee() const {
+
+        for (unsigned int i = 0; i < nbJoueurs; i++) {
+
+            if (joueurs[i]->getScore() >= 20)
+                return true;
+        }
+
+        return ressourcesVides() && doruresVides();
+    }
 };
