@@ -178,9 +178,8 @@ bool Plateau::poserCarte(CarteCoins* carte, int x, int y) {//il faut que l'attrb
     }
 
     // 6. Mise à jour des coordonnées de la carte
-    carte->setPosx(x);
-    carte->setPosy(y);
-    carte->setPlacee(true);
+    carte->setPlacer();
+    carte->setPosition(x, y);
 
     // 7. Ajout effectif de la carte au vecteur des cartes actives
     cartesActives.push_back(carte);
