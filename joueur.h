@@ -30,7 +30,7 @@ class Joueur{
 
     public:
         // Constructeur de Joueur : construit également sa main et son plateau
-        Joueur(size_t id, const std::string& nom, Couleur& couleur) : 
+        Joueur(size_t id, const std::string& nom, Couleur couleur) : 
         id(id), nom(nom), couleur(couleur),score(0),plateau(new Plateau()), main(new Main()){}
 
         //Destructeur de Joueur : plateau et main également
@@ -76,7 +76,6 @@ class Main{
 
         // méthodes
         void ajouter_carte_main(Carte *c );
-
         void main_depart(Pioche& pioche);
-
+        const Carte* retirer_carte_main(int indice);
 };
