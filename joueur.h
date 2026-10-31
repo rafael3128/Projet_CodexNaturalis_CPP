@@ -1,12 +1,14 @@
 #pragma once
 #include<string>
 //#include<> la plateau
+// 
 
 // ---------------- Classe joueur et Main ------------------
 
 class Plateau;
 class Carte;
 class Main;
+class Pioche;
 
 enum Couleur {
     ROUGE,   // Par défaut = 0
@@ -56,7 +58,7 @@ class Main{
         Carte ** carteMain;
     public:
         // Constructeur de main : aucune carte à la base, se remplira en début de partie
-        Main(): maxCarte(3), nbCarte(0), carteMain(new Carte*[maxCarte]){}
+        Main(): maxCarte(3), nbCarte(0), carteMain(new Carte*[maxCarte]{}){}
 
         // Destructeur de main : ne détruit pas les cartes, uniquement le tableau qui les contient
         ~Main(){
@@ -70,7 +72,11 @@ class Main{
         // getteurs
         int getNbCarte() const{return nbCarte;}
         int getMaxCarte() const{return maxCarte;}
+        Carte ** getCarteMain() const{return carteMain;}
 
+        // méthodes
+        void ajouter_carte_main(Carte *c );
 
+        void main_depart(Pioche& pioche);
 
 };
