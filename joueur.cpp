@@ -34,3 +34,17 @@ const Carte* Main::retirer_carte_main(int indice){
         return retour; 
     }
 }
+
+void Main::ajouter_carte_objectif_commun(CarteObjectif *c) {
+    if (c == nullptr) {
+        throw std::invalid_argument("Impossible d'ajouter une carte objectif commun vide.");
+    }
+    carteObjectifCommun = c;
+}
+
+void Main::ajouter_carte_objectif_secret(CarteObjectif *c) {
+    if (c == nullptr) {
+        throw std::invalid_argument("Impossible d'ajouter une carte objectif secret vide.");
+    }
+    carteObjectifSecret = c;
+}

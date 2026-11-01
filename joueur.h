@@ -1,5 +1,6 @@
 #pragma once
 #include<string>
+#include <stdexcept>
 //#include<> la plateau
 // 
 
@@ -9,6 +10,7 @@ class Plateau;
 class Carte;
 class Main;
 class Pioche;
+class CarteObjectif;
 
 enum Couleur {
     ROUGE,   // Par défaut = 0
@@ -58,9 +60,12 @@ class Main{
         int maxCarte;
         int nbCarte;
         Carte ** carteMain;
+        CarteObjectif * carteObjectifCommun;
+        CarteObjectif * carteObjectifSecret;
     public:
         // Constructeur de main : aucune carte à la base, se remplira en début de partie
-        Main(): maxCarte(3), nbCarte(0), carteMain(new Carte*[maxCarte]{}){}
+        Main(): maxCarte(3), nbCarte(0), carteMain(new Carte*[maxCarte]{}),
+        carteObjectifCommun(nullptr),carteObjectifSecret(nullptr){}
 
         // Destructeur de main : ne détruit pas les cartes, uniquement le tableau qui les contient
         ~Main(){
@@ -75,9 +80,13 @@ class Main{
         int getNbCarte() const{return nbCarte;}
         int getMaxCarte() const{return maxCarte;}
         Carte ** getCarteMain() const{return carteMain;}
+        const CarteObjectif *getCarteObjectifCommun() const{return carteObjectifCommun;}
+        const CarteObjectif *getCarteObjectifSecret() const{return carteObjectifSecret;}
 
         // méthodes
         void ajouter_carte_main(Carte *c );
         void main_depart(Pioche& pioche);
         const Carte* retirer_carte_main(int indice);
+        void ajouter_carte_objectif_commun(CarteObjectif *c);
+        void ajouter_carte_objectif_secret(CarteObjectif *c);
 };
