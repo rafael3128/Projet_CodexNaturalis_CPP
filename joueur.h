@@ -47,6 +47,8 @@ class Joueur{
         const std::string& getNom() const { return nom; }
         Couleur getCouleur() const { return couleur; }
         int getScore() const { return score; }
+        Main& getMain() const { return *main; }
+        Plateau& getPlateau() const { return *plateau; }
 };
 
 // ---------------------- MAIN --------------------------
