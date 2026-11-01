@@ -41,8 +41,7 @@ parchemin};
 
 enum class Schema {
 pos1,
-pos2,
-...}; //WIP
+pos2}; //WIP
 
 class CarteObjectif : public Carte {
   private : 
@@ -109,7 +108,7 @@ class Coin {
     Coin(unsigned int p, Etat e, Symbole s) 
         : position((p >= 1 && p <= 4) ? p : 1), 
           etat(e), 
-          symbole(e != Etat::cache ? s : Symbole) {}
+          symbole(s){}
     // getteurs 
     unsigned int getPosition() const {return position;}
     Etat getEtat() const {return etat;}
@@ -147,13 +146,13 @@ class CarteCoins : public Carte {
     int posy;
   public : 
     // constructeur
-    CarteCoins(bool c=true, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co!=Couleur::gris ? co : Couleur), recto(true), placee(false) , posx(0), posy(0) {
+    CarteCoins(bool c=true, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
       for (int i = 0; i < 4; i++) {
             if(i+1!=coinsRecto[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/;
             if(i+1!=coinsVerso[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/; //=> idem pour le verso
             if(coinsRecto[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
             if(coinsVerso[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
-    }
+    }}
     // getteurs
     TypeCarte getType() const {return type;}
     bool getRecto() const {return recto;}
@@ -170,11 +169,10 @@ class CarteCoins : public Carte {
             delete coinsVerso[i];
         }} // on  détruit aussi les coins pointés par la carte
     // méthodes
-    /*void Placer(int x, int y, /*Plateau du joueur qui possède la carte*/) {placee=true; posx=x; posy=y;/*Placement de la carte };*/
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
     void setPlacer() {if(placee==false) {placee=true;}}
-    void setPosition(int x, int y) {if(placee==true) posx=x; posy=y; else {throw erreur;}}
-  };
+    void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw "erreur";};}
+      };
   
 class CarteRessource : public CarteCoins {
 private : 
@@ -203,14 +201,7 @@ public :
   unsigned int getScore() const {return score;}
   std::vector<Ressource> getConditionPlacement() const {return conditionPlacement;}
   ConditionScore getConditionScore() const {return conditionScore;}
-  //méthodes
-  unsigned int CalculerScore(/*Plateau du joueur qui possède la carte*/){if(conditionScore==rien) {unsigned int res=score;} else {unsigned int res=0; res= score*(/*Fonction qui compte le nombre de symbole sur le plateau*/(conditionScore));} return res;}
-  /*bool VerifierCondition(/*Plateau du joueur qui possède la carte*/) { for (Ressource r : conditionPlacement) {
-    if (/*Fonction qui compte le nombre de symbole sur le plateau*/(r)<1) { // Porblème si on a plusiuers fois le même symbole du coup WIP
-        return false;} return true;}}
-  void Placer(/*Plateau du joueur qui possède la carte*/) {if (this->VerifierCondition(/*Plateau du joueur qui possède la carte*/)==false) {cout<<"La condition n'est pas vérifiée, le placement est impossible";} else {
-  this->CarteCoins::Placer(/*Plateau du joueur qui possède la carte*/);}} */
-  };
+}; 
 
 
 class CarteDepart : public CarteCoins {
