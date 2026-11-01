@@ -2,6 +2,7 @@
 #include <string>
 #include <vector>
 #include <array>
+#include <unordered_map>
 
 using namespace std;
 
@@ -191,15 +192,15 @@ parchemin};
 class CarteDorure : public CarteCoins {
 private : 
   unsigned int score;
-  std::vector<Ressource> conditionPlacement;
+  std::unordered_map<Ressource, int> conditionPlacement;
   ConditionScore conditionScore;
 public : 
   // constructeur
-  CarteDorure(bool c=true, unsigned int i, TypeCarte t=TypeCarte::dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::vector<Ressource> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
+  CarteDorure(bool c=true, unsigned int i, TypeCarte t=TypeCarte::dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::unordered_map<Ressource, int> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
   conditionPlacement(cp), conditionScore(cs), score(s) {if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;}
   //getteur
   unsigned int getScore() const {return score;}
-  std::vector<Ressource> getConditionPlacement() const {return conditionPlacement;}
+  std::unordered_map<Ressource, int> getConditionPlacement() const {return conditionPlacement;}
   ConditionScore getConditionScore() const {return conditionScore;}
 }; 
 
@@ -215,4 +216,4 @@ class CarteDepart : public CarteCoins {
 
 
   // Les constructeurs ne possèdent pas toutes les contraintes => exemple carte de départ a des coins qui ne puevent pas être cachés 
-  
+  // il faut rajouter move dans les arrays/vectors/unorderedmap => ca supprime l'objet temporaire en paramètre
