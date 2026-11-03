@@ -88,11 +88,6 @@ parchemin,
 vide};
 
 
-// pas de destructeur ? => default pour classe carteobjectif , il n'y a pas de d'objet composé par cette classe (à moins que tu parles de coin dans ce cas la c'est cartecoins qui gère)
-
-
-
-
 class Coin { 
   private : 
     unsigned int position;
@@ -212,5 +207,4 @@ class CarteDepart : public CarteCoins {
   
 
 
-  // Les constructeurs ne possèdent pas toutes les contraintes => exemple carte de départ a des coins qui ne puevent pas être cachés 
-  // il faut rajouter move dans les arrays/vectors/unorderedmap => ca supprime l'objet temporaire en paramètre
+ 
