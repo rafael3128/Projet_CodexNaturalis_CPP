@@ -67,9 +67,6 @@ class CarteObjectif : public Carte {
     std::vector<Ressource> getRessource() const {return sequenceRes;}
     std::vector<Objet> getObjet() const {return sequenceObj;}
     std::vector<Schema> getSchema() const {return schemaCarte;}
-    // méthodes
-    unsigned int calculerScore(/*Plateau du joueur qui possède la carte*/) {} // WIP => quand on aura mis au point la structure d'un plateau  
- 
   // destructeur
     ~CarteObjectif()=default;
  };
