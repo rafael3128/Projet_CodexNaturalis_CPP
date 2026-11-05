@@ -1,6 +1,31 @@
 #include"joueur.h"
 // --------- code source de joueur et main --------------
 
+// MÉTHODES POUR JOUEUR
+
+void Joueur::majScore(){
+
+}
+
+
+int Joueur::calculScoreFinal(){
+
+
+    
+}
+
+
+
+
+
+
+
+
+
+
+
+// MÉTHODES POUR MAIN
+
 void Main::ajouter_carte_main(Carte *c ){
     if (c == nullptr){
         throw std::invalid_argument("Aucune carte à piocher");
