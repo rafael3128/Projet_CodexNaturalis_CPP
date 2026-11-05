@@ -1,7 +1,11 @@
 #pragma once
 #include<string>
 #include <stdexcept>
-//#include<> la plateau
+#include"Plateau.h"
+#include"cartes.h"
+#include"Pioche.h"
+
+
 // 
 
 // ---------------- Classe joueur et Main ------------------
@@ -51,6 +55,10 @@ class Joueur{
         int getScore() const { return score; }
         Main& getMain() const { return *main; }
         Plateau& getPlateau() const { return *plateau; }
+
+        // Les méthodes
+        void majScore();
+        int calculScoreFinal();
 };
 
 // ---------------------- MAIN --------------------------
