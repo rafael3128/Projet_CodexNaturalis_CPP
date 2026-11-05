@@ -41,8 +41,11 @@ encre,
 parchemin};
 
 enum class Schema {
-pos1,
-pos2}; //WIP
+schema1,
+schema2,
+schema3,
+schema4,}; //Il y a 12 cartes objectifs et 3 conditions possibles => on estime qu'il y a 4 schema possibles
+//qui seront représentés par des codes 
 
 class CarteObjectif : public Carte {
   private : 
@@ -160,7 +163,7 @@ class CarteCoins : public Carte {
        for (int i = 0; i < 4; i++) {
             delete coinsRecto[i];
             delete coinsVerso[i];
-        }} // on  détruit aussi les coins pointés par la carte
+        }} // on détruit aussi les coins pointés par la carte
     // méthodes
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
     void setPlacer() {if(placee==false) {placee=true;}}
@@ -169,9 +172,10 @@ class CarteCoins : public Carte {
   
 class CarteRessource : public CarteCoins {
 private : 
+  unsigned int score; // toutes les cartes ressource n'ont pas forcément de score, mais si il est à 0, lorsque la carte est placée le score du joueur ne changera pas
 public : 
-  CarteRessource(bool c, unsigned int i, TypeCarte t=TypeCarte::ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : CarteCoins(c, i, t, cr, cv, co) {}
-  std::vector<Ressource> CompterRessourcesVisible(){};//WIP
+  CarteRessource(bool c, unsigned int i, TypeCarte t=TypeCarte::ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s) : CarteCoins(c, i, t, cr, cv, co), score(s) {}
+  unsigned int getScore() const {return score;}
 };
 
 enum class ConditionScore{
