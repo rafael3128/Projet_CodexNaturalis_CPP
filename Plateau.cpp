@@ -34,7 +34,8 @@ int Plateau::compterSymboles(Symbole sym) const {
 
         // Si la carte est jouée au verso, compter aussi les symboles centraux permanents
         if (!carte->getRecto()) {
-            if (const auto* carteDepart = dynamic_cast<const CarteDepart*>(carte)) {
+            if (carte->getType() == TypeCarte::depart) {
+                const auto* carteDepart = static_cast<const CarteDepart*>(carte);
                 for (Symbole s : carteDepart->getSymbolesCentrauxVerso()) {
                     if (s == sym) {
                         total++;
@@ -95,7 +96,7 @@ bool Plateau::verifierCondition(CarteDorure* carteDorure) const {
     }
 
     for (const auto& exigence : carteDorure->getConditionPlacement()) {
-        if (compterSymboles(exigence.ressource) < exigence.quantite) {
+        if (compterSymboles(exigence.first) < exigence.second) {
             return false;
         }
     }
@@ -103,39 +104,32 @@ bool Plateau::verifierCondition(CarteDorure* carteDorure) const {
 }
 
 
-
 // Poser la carte 
-bool Plateau::poserCarte(CarteCoins* carte, int x, int y) {//il faut que l'attrbut recto de la carte soit deja defini
-    // 1. Vérification pointeur valide  
+int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
     if (carte == nullptr) {
-        return false;
+        return -1;
     }
 
-    // 2. Vérification que la case est libre 
     if (retrouverCarte(x, y) != nullptr) {
-        return false; // Case déjà occupée
+        return -1; // Case déjà occupée
     }
 
-    // Tableau temporaire pour stocker les coins des voisins qui vont être recouverts
     std::vector<Coin*> coinsACouvrir;
 
-    // 3. Si le plateau n'est pas vide, on vérifie l'adjacence et les coins
-    if (!cartesActives.empty()) {
-
-        // Vérification et collecte des coins des voisins
+    if (begin() != end()) {
         struct VerificationDiagonal {
             int dx, dy;
             int indexCoinVoisin;
         };
 
         VerificationDiagonal verifs[4] = {
-            {-1,  1, 3}, // Haut-Gauche
-            { 1,  1, 2}, // Haut-Droite
-            {-1, -1, 1}, // Bas-Gauche
-            { 1, -1, 0}  // Bas-Droite
+            {-1,  1, 3}, 
+            { 1,  1, 2}, 
+            {-1, -1, 1}, 
+            { 1, -1, 0}  
         };
 
-        bool auMoinsUnCoinValideTrouve = false;//il faut qu'il y ait au moins un coin valide et aucun coin invalide
+        bool auMoinsUnCoinValideTrouve = false;
 
         for (const auto& v : verifs) {
             int nx = x + v.dx;
@@ -149,39 +143,80 @@ bool Plateau::poserCarte(CarteCoins* carte, int x, int y) {//il faut que l'attrb
                 if (coinVoisin != nullptr) {
                     if (coinVoisin->getEtat() == Etat::visible) {
                         auMoinsUnCoinValideTrouve = true;
-                        coinsACouvrir.push_back(coinVoisin); // On stocke pour plus tard
+                        coinsACouvrir.push_back(coinVoisin); 
                     } else {
-                        return false; // Le coin existe mais n'est pas visible (invalide)
+                        return -1; // Le coin existe mais n'est pas visible
                     }
                 }
             }
         }
 
         if (!auMoinsUnCoinValideTrouve) {
-            return false; // Aucun appui valide trouvé
+            return -1; // Aucun appui valide trouvé
         }
     }
 
-    // 4. Si c'est une CarteDorure, on délègue la vérification de sa condition
-    CarteDorure* carteDorure = dynamic_cast<CarteDorure*>(carte);
-    if (carteDorure != nullptr) {
+// --- CALCUL DES POINTS SELON LE TYPE DE CARTE ET SA FACE ---
+    int pointsGagnes = 0;
+
+    // 1. Si c'est une CarteDorure jouée au RECTO
+    if (carte->getType() == TypeCarte::dorure && carte->getRecto()) {
+        CarteDorure* carteDorure = static_cast<CarteDorure*>(carte);
+        // La condition de placement se vérifie sur le plateau ACTUEL (sans la carte)
         if (!verifierCondition(carteDorure)) {
-            return false; // Condition de ressources non satisfaite sur le plateau
+            return -1; // Condition de ressources non satisfaite
+        }
+
+        unsigned int scoreBase = carteDorure->getScore();
+        ConditionScore cond = carteDorure->getConditionScore();
+
+        if (cond == ConditionScore::rien) {
+            pointsGagnes = scoreBase;
+        } 
+        else if (cond == ConditionScore::plume || cond == ConditionScore::encre || cond == ConditionScore::parchemin) {
+            Objet obj;
+            Symbole symObjet;
+            if (cond == ConditionScore::plume) { obj = Objet::plume; symObjet = Symbole::plume; }
+            else if (cond == ConditionScore::encre) { obj = Objet::encre; symObjet = Symbole::encre; }
+            else { obj = Objet::parchemin; symObjet = Symbole::parchemin; }
+
+            // A) Compter les objets déjà présents sur le plateau
+            int nbObjetsPlateau = compterSymboles(obj);
+
+            // B) Compter les objets présents sur la carte elle-même (si jouée au recto)
+            int nbObjetsSurCarte = 0;
+            const auto& coinsR = carte->getCoinsRecto();
+            for (Coin* coin : coinsR) {
+                if (coin != nullptr && coin->getEtat() == Etat::visible && coin->getSymbole() == symObjet) {
+                    nbObjetsSurCarte++;
+                }
+            }
+
+            // Total = objets du plateau + objets de la carte posée
+            pointsGagnes = scoreBase * (nbObjetsPlateau + nbObjetsSurCarte);
+        } 
+        else if (cond == ConditionScore::coin) {
+            // 2 points par coin recouvert par cette carte lors de sa pose
+            pointsGagnes = scoreBase * static_cast<int>(coinsACouvrir.size());
         }
     }
-
-    // TOUTES LES VÉRIFICATIONS SONT VALIDÉES AVEC SUCCÈS 
-
-    // 5. On met à jour l'état des coins stockés dans le tableau (deviennent recouverts)
+    // 2. Si c'est une CarteRessource jouée au RECTO
+    else {
+        if (carte->getType() == TypeCarte::ressource && carte->getRecto()) {
+            CarteRessource* carteRessource = static_cast<CarteRessource*>(carte);
+            pointsGagnes = carteRessource->getScore();
+        }
+        // Les cartes jouées au verso ou CarteDepart rapportent 0 point à la pose
+    }
+    // --- VALIDATION RÉUSSIE ---
     for (Coin* coin : coinsACouvrir) {
-        coin->setEtat(Etat::recouvert);
+        coin->couvrir();
     }
 
-    // 6. Mise à jour des coordonnées de la carte
     carte->setPlacer();
     carte->setPosition(x, y);
 
-    // 7. Ajout effectif de la carte au vecteur des cartes actives
     cartesActives.push_back(carte);
-    return true;
+
+    return pointsGagnes; // Retourne -1 si erreur (géré plus haut), 0 ou le score calculé > 0
 }
