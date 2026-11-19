@@ -57,7 +57,7 @@ class Joueur{
         Plateau& getPlateau() const { return *plateau; }
 
         // Les méthodes
-        void majScore();
+        void majScore(int point);
         int calculScoreFinal();
 };
 
@@ -95,6 +95,7 @@ class Main{
         void ajouter_carte_main(Carte *c );
         void main_depart(Pioche& pioche);
         const Carte* retirer_carte_main(int indice);
+
         void ajouter_carte_objectif_commun(CarteObjectif *c);
         void ajouter_carte_objectif_secret(CarteObjectif *c);
 };

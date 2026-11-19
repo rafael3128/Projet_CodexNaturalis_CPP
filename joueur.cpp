@@ -3,19 +3,32 @@
 
 // MÉTHODES POUR JOUEUR
 
-void Joueur::majScore(){
-
+void Joueur::majScore(int point){
+    if (point > 0) {
+        score += point;
+    }
 }
 
 
-int Joueur::calculScoreFinal(){
+int Joueur::calculScoreFinal() {
+    int scoreBonus = 0;
 
+    // on récupère les objectifs 
+    const CarteObjectif* objSecret = main->getCarteObjectifSecret();
+    const CarteObjectif* objCommun = main->getCarteObjectifCommun();
 
-    
+    // on utilise les évaluations du plateau
+    if (objSecret != nullptr) {
+        scoreBonus += plateau->evaluerObjectif(objSecret);
+    }
+    if (objCommun != nullptr) {
+        scoreBonus += plateau->evaluerObjectif(objCommun);
+    }
+
+    return score + scoreBonus;
 }
 
-
-
+// fonction évaluerobjectif encore a définir dans la classe plateau ? 
 
 
 
