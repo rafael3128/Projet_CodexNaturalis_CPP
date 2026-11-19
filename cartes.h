@@ -40,12 +40,16 @@ plume,
 encre,
 parchemin};
 
-enum class Schema {
-schema1,
-schema2,
-schema3,
-schema4,}; //Il y a 12 cartes objectifs et 3 conditions possibles => on estime qu'il y a 4 schema possibles
-//qui seront représentés par des codes 
+enum class Schema {// les formes décrites sont du haut vers le bas => score = 2 pour les diagonales, score = 3 pour les L/J
+diagonaleRouge, //trois cartes rouges en diagonale de droite à gauche
+diagonaleVert, // trois cartes vertes en diagonale de gauche à droite
+diagonaleBleu, //trois cartes bleues en diagonale de droite à gauche
+diagonaleViolet,//trois cartes bleues en diagonale de gauche à droite
+LRougeVert,//deux cartes rouges alignées verticalement (qui ne se touchent pas) et une carte verte sur le coin bas droit de la deuxième carte rouge (un espèce de L décalé)
+JVertViolet, //deux cartes vertes alignées verticalement (qui ne se touchent pas) et une carte violette sur le coin bas gauche de la deuxième carte verte (un espèce de J)
+LInvBleuRouge, //deux cartes bleues alignées verticalement (qui ne se touchent pas) et une carte rouge sur le coin haut droit de la première carte bleue (un espèce de L inversé)
+JInvVioletBleu}; //deux cartes violettes alignées verticalement (qui ne se touchent pas) et une carte bleue sur le coin haut gauche de la première carte violette (un espèce de J inversé)
+//Il y a  8 cartes objectifs de placement qui sont représentées par des codes 
 
 class CarteObjectif : public Carte {
   private : 
