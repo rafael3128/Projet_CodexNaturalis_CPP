@@ -40,6 +40,7 @@ plume,
 encre,
 parchemin};
 
+
 enum class Schema {// les formes décrites sont du haut vers le bas => score = 2 pour les diagonales, score = 3 pour les L/J
 diagonaleRouge, //trois cartes rouges en diagonale de droite à gauche
 diagonaleVert, // trois cartes vertes en diagonale de gauche à droite
@@ -50,6 +51,19 @@ JVertViolet, //deux cartes vertes alignées verticalement (qui ne se touchent pa
 LInvBleuRouge, //deux cartes bleues alignées verticalement (qui ne se touchent pas) et une carte rouge sur le coin haut droit de la première carte bleue (un espèce de L inversé)
 JInvVioletBleu}; //deux cartes violettes alignées verticalement (qui ne se touchent pas) et une carte bleue sur le coin haut gauche de la première carte violette (un espèce de J inversé)
 //Il y a  8 cartes objectifs de placement qui sont représentées par des codes 
+
+//pour les objetcifs des objets => 4 cartes 
+// 3pts => une plume, une encre, un parchemin
+// 2pts => deux parchemins
+// 2pts => deux encres
+// 2pts => deux plumes
+
+//pour les objectifs de ressources => 4 cartes 
+// 2pts => 3 champignons
+// 2pts => 3 plantes
+// 2pts => 3 insectes
+// 2pts => 3 animaux
+
 
 class CarteObjectif : public Carte {
   private : 
