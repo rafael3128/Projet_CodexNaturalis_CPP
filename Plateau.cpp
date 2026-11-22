@@ -1,4 +1,5 @@
 #include "Plateau.h"
+#include <algorithm>
 
 // Retrouver une carte par ses coordonnées 
 CarteCoins* Plateau::retrouverCarte(int x, int y) const {
@@ -239,5 +240,77 @@ int Plateau::calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoins
     }
 
     // 3. Cartes au verso ou CarteDepart : 0 point à la pose
+    return 0;
+}
+
+int Plateau::evaluerObjectif(const CarteObjectif* carte) const {
+    if (carte == nullptr) {
+        return 0;
+    }
+
+    if (carte->getCondition() == Condition::objet) {
+        const auto exigences = carte->getObjet();
+        if (exigences.empty()) {
+            return 0;
+        }
+
+        const std::array<Objet, 3> objets = {{Objet::plume, Objet::encre, Objet::parchemin}};
+        for (Objet objet : objets) {
+            const int quantiteRequise = static_cast<int>(std::count(exigences.begin(), exigences.end(), objet));
+            if (compterSymboles(objet) < quantiteRequise) {
+                return 0;
+            }
+        }
+        return static_cast<int>(carte->getScore());
+    }
+
+    if (carte->getCondition() == Condition::ressource) {
+        const auto exigences = carte->getRessource();
+        if (exigences.empty()) {
+            return 0;
+        }
+
+        const std::array<Ressource, 4> ressources = {{
+            Ressource::insecte, Ressource::animal, Ressource::plante, Ressource::champignon
+        }};
+        for (Ressource ressource : ressources) {
+            const int quantiteRequise = static_cast<int>(std::count(exigences.begin(), exigences.end(), ressource));
+            if (compterSymboles(ressource) < quantiteRequise) {
+                return 0;
+            }
+        }
+        return static_cast<int>(carte->getScore());
+    }
+
+    for (Schema schema : carte->getSchema()) {
+        const DefinitionSchema* definition = trouverDefinitionSchema(schema);
+        if (definition == nullptr) {
+            continue;
+        }
+
+        for (const CarteCoins* ancre : cartesActives) {
+            if (ancre == nullptr || ancre->getCouleur() != definition->cartes[0].couleur) {
+                continue;
+            }
+
+            std::array<const CarteCoins*, 3> cartesMotif{};
+            bool correspondance = true;
+            for (std::size_t index = 0; index < definition->cartes.size(); ++index) {
+                const auto& partie = definition->cartes[index];
+                cartesMotif[index] = retrouverCarte(ancre->getPosx() + partie.dx,
+                                                    ancre->getPosy() + partie.dy);
+                if (cartesMotif[index] == nullptr || cartesMotif[index]->getCouleur() != partie.couleur) {
+                    correspondance = false;
+                    break;
+                }
+            }
+
+            if (correspondance && cartesMotif[0] != cartesMotif[1]
+                && cartesMotif[0] != cartesMotif[2] && cartesMotif[1] != cartesMotif[2]) {
+                return definition->points;
+            }
+        }
+    }
+
     return 0;
 }

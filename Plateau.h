@@ -51,7 +51,7 @@ public:
 
     
     //Calculer le score
-    int evaluerObjectif(CarteObjectif carte) const;
+    int evaluerObjectif(const CarteObjectif *carte) const;
 };
 
 #endif
