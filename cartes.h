@@ -41,7 +41,7 @@ encre,
 parchemin};
 
 
-enum class Schema {// les formes décrites sont du haut vers le bas => score = 2 pour les diagonales, score = 3 pour les L/J
+enum class CodeSchema {// les formes décrites sont du haut vers le bas => score = 2 pour les diagonales, score = 3 pour les L/J
 diagonaleRouge, //trois cartes rouges en diagonale de droite à gauche
 diagonaleVert, // trois cartes vertes en diagonale de gauche à droite
 diagonaleBleu, //trois cartes bleues en diagonale de droite à gauche
@@ -71,14 +71,14 @@ class CarteObjectif : public Carte {
     Condition TypeCondition;
     std::vector<Ressource> sequenceRes;
     std::vector<Objet> sequenceObj;
-    std::vector<Schema> schemaCarte;
+    CodeSchema schemaCarte;
   public :
     // constructeur
-    CarteObjectif(bool c, unsigned int i, unsigned int s, Condition cond, std::vector<Ressource> res, std::vector<Objet> obj, std::vector<Schema> sch) 
+    CarteObjectif(bool c, unsigned int i, unsigned int s, Condition cond, std::vector<Ressource> res, std::vector<Objet> obj, CodeSchema sch) 
     : Carte(c, i), score(s), TypeCondition(cond), 
       sequenceRes(cond == Condition::ressource ? res : std::vector<Ressource>()), 
       sequenceObj(cond == Condition::objet ? obj : std::vector<Objet>()), 
-      schemaCarte(cond == Condition::schema ? sch : std::vector<Schema>()) {
+      schemaCarte(cond == Condition::schema ? sch : CodeSchema()) {
       if (c!=false) throw /*Classe Exception => carte objectif ne peut pas avoir de coins*/;
       if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;
       }// on initilise que la sequence de la condition
@@ -87,7 +87,7 @@ class CarteObjectif : public Carte {
     Condition getCondition() const {return TypeCondition;}
     std::vector<Ressource> getRessource() const {return sequenceRes;}
     std::vector<Objet> getObjet() const {return sequenceObj;}
-    std::vector<Schema> getSchema() const {return schemaCarte;}
+    CodeSchema getSchema() const {return schemaCarte;}
   // destructeur
     ~CarteObjectif()=default;
  };
