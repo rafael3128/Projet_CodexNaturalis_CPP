@@ -1,4 +1,5 @@
 #include "Plateau.h"
+#include <algorithm>
 
 // Retrouver une carte par ses coordonnées 
 CarteCoins* Plateau::retrouverCarte(int x, int y) const {
@@ -157,57 +158,16 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
     }
 
 // --- CALCUL DES POINTS SELON LE TYPE DE CARTE ET SA FACE ---
-    int pointsGagnes = 0;
-
-    // 1. Si c'est une CarteDorure jouée au RECTO
     if (carte->getType() == TypeCarte::dorure && carte->getRecto()) {
         CarteDorure* carteDorure = static_cast<CarteDorure*>(carte);
         // La condition de placement se vérifie sur le plateau ACTUEL (sans la carte)
         if (!verifierCondition(carteDorure)) {
             return -1; // Condition de ressources non satisfaite
         }
-
-        unsigned int scoreBase = carteDorure->getScore();
-        ConditionScore cond = carteDorure->getConditionScore();
-
-        if (cond == ConditionScore::rien) {
-            pointsGagnes = scoreBase;
-        } 
-        else if (cond == ConditionScore::plume || cond == ConditionScore::encre || cond == ConditionScore::parchemin) {
-            Objet obj;
-            Symbole symObjet;
-            if (cond == ConditionScore::plume) { obj = Objet::plume; symObjet = Symbole::plume; }
-            else if (cond == ConditionScore::encre) { obj = Objet::encre; symObjet = Symbole::encre; }
-            else { obj = Objet::parchemin; symObjet = Symbole::parchemin; }
-
-            // A) Compter les objets déjà présents sur le plateau
-            int nbObjetsPlateau = compterSymboles(obj);
-
-            // B) Compter les objets présents sur la carte elle-même (si jouée au recto)
-            int nbObjetsSurCarte = 0;
-            const auto& coinsR = carte->getCoinsRecto();
-            for (Coin* coin : coinsR) {
-                if (coin != nullptr && coin->getEtat() == Etat::visible && coin->getSymbole() == symObjet) {
-                    nbObjetsSurCarte++;
-                }
-            }
-
-            // Total = objets du plateau + objets de la carte posée
-            pointsGagnes = scoreBase * (nbObjetsPlateau + nbObjetsSurCarte);
-        } 
-        else if (cond == ConditionScore::coin) {
-            // 2 points par coin recouvert par cette carte lors de sa pose
-            pointsGagnes = scoreBase * static_cast<int>(coinsACouvrir.size());
-        }
     }
-    // 2. Si c'est une CarteRessource jouée au RECTO
-    else {
-        if (carte->getType() == TypeCarte::ressource && carte->getRecto()) {
-            CarteRessource* carteRessource = static_cast<CarteRessource*>(carte);
-            pointsGagnes = carteRessource->getScore();
-        }
-        // Les cartes jouées au verso ou CarteDepart rapportent 0 point à la pose
-    }
+
+    const int pointsGagnes = calculerScorePlacement(carte, coinsACouvrir.size());
+    
     // --- VALIDATION RÉUSSIE ---
     for (Coin* coin : coinsACouvrir) {
         coin->couvrir();
@@ -219,4 +179,138 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
     cartesActives.push_back(carte);
 
     return pointsGagnes; // Retourne -1 si erreur (géré plus haut), 0 ou le score calculé > 0
+}
+
+
+int Plateau::calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoinsCouverts) const {
+    if (carte == nullptr) {
+        return 0;
+    }
+
+    // 1. CarteDorure jouée au RECTO
+    if (carte->getType() == TypeCarte::dorure && carte->getRecto()) {
+        const auto* carteDorure = static_cast<const CarteDorure*>(carte);
+        const unsigned int scoreBase = carteDorure->getScore();
+        const ConditionScore cond = carteDorure->getConditionScore();
+
+        if (cond == ConditionScore::rien) {
+            return static_cast<int>(scoreBase);
+        }
+
+        if (cond == ConditionScore::plume || cond == ConditionScore::encre || cond == ConditionScore::parchemin) {
+            Objet obj;
+            Symbole symObjet;
+
+            if (cond == ConditionScore::plume) {
+                obj = Objet::plume;
+                symObjet = Symbole::plume;
+            } else if (cond == ConditionScore::encre) {
+                obj = Objet::encre;
+                symObjet = Symbole::encre;
+            } else {
+                obj = Objet::parchemin;
+                symObjet = Symbole::parchemin;
+            }
+
+            // Objets déjà présents sur le plateau
+            const int nbObjetsPlateau = compterSymboles(obj);
+
+            // Objets présents sur la carte dorure elle-même (face recto)
+            int nbObjetsSurCarte = 0;
+            for (const Coin* coin : carte->getCoinsRecto()) {
+                if (coin != nullptr && coin->getEtat() == Etat::visible && coin->getSymbole() == symObjet) {
+                    nbObjetsSurCarte++;
+                }
+            }
+
+            return static_cast<int>(scoreBase) * (nbObjetsPlateau + nbObjetsSurCarte);
+        }
+
+        if (cond == ConditionScore::coin) {
+            return static_cast<int>(scoreBase) * static_cast<int>(nbCoinsCouverts);
+        }
+
+        return 0;
+    }
+
+    // 2. CarteRessource jouée au RECTO
+    if (carte->getType() == TypeCarte::ressource && carte->getRecto()) {
+        const auto* carteRessource = static_cast<const CarteRessource*>(carte);
+        return static_cast<int>(carteRessource->getScore());
+    }
+
+    // 3. Cartes au verso ou CarteDepart : 0 point à la pose
+    return 0;
+}
+
+int Plateau::evaluerObjectif(const CarteObjectif* carte) const {
+    if (carte == nullptr) {
+        return 0;
+    }
+
+    if (carte->getCondition() == Condition::objet) {
+        const auto exigences = carte->getObjet();
+        if (exigences.empty()) {
+            return 0;
+        }
+
+        const std::array<Objet, 3> objets = {{Objet::plume, Objet::encre, Objet::parchemin}};
+        for (Objet objet : objets) {
+            const int quantiteRequise = static_cast<int>(std::count(exigences.begin(), exigences.end(), objet));
+            if (compterSymboles(objet) < quantiteRequise) {
+                return 0;
+            }
+        }
+        return static_cast<int>(carte->getScore());
+    }
+
+    if (carte->getCondition() == Condition::ressource) {
+        const auto exigences = carte->getRessource();
+        if (exigences.empty()) {
+            return 0;
+        }
+
+        const std::array<Ressource, 4> ressources = {{
+            Ressource::insecte, Ressource::animal, Ressource::plante, Ressource::champignon
+        }};
+        for (Ressource ressource : ressources) {
+            const int quantiteRequise = static_cast<int>(std::count(exigences.begin(), exigences.end(), ressource));
+            if (compterSymboles(ressource) < quantiteRequise) {
+                return 0;
+            }
+        }
+        return static_cast<int>(carte->getScore());
+    }
+
+    for (Schema schema : carte->getSchema()) {
+        const DefinitionSchema* definition = trouverDefinitionSchema(schema);
+        if (definition == nullptr) {
+            continue;
+        }
+
+        for (const CarteCoins* ancre : cartesActives) {
+            if (ancre == nullptr || ancre->getCouleur() != definition->cartes[0].couleur) {
+                continue;
+            }
+
+            std::array<const CarteCoins*, 3> cartesMotif{};
+            bool correspondance = true;
+            for (std::size_t index = 0; index < definition->cartes.size(); ++index) {
+                const auto& partie = definition->cartes[index];
+                cartesMotif[index] = retrouverCarte(ancre->getPosx() + partie.dx,
+                                                    ancre->getPosy() + partie.dy);
+                if (cartesMotif[index] == nullptr || cartesMotif[index]->getCouleur() != partie.couleur) {
+                    correspondance = false;
+                    break;
+                }
+            }
+
+            if (correspondance && cartesMotif[0] != cartesMotif[1]
+                && cartesMotif[0] != cartesMotif[2] && cartesMotif[1] != cartesMotif[2]) {
+                return definition->points;
+            }
+        }
+    }
+
+    return 0;
 }

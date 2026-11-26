@@ -1,8 +1,8 @@
 #ifndef PLATEAU_H
 #define PLATEAU_H
 
+#include <cstddef>
 #include <vector>
-#include <cmath>
 #include "cartes.h"
 
 class Plateau {
@@ -12,7 +12,7 @@ private:
     int compterSymboles(Symbole sym) const;
     int compterSymboles(Ressource r) const;
     int compterSymboles(Objet o) const;
-
+    int calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoinsCouverts) const;
 public:
     Plateau() = default;
 
@@ -48,6 +48,10 @@ public:
     
     // Modification du type de retour : int au lieu de bool
     int poserCarte(CarteCoins* carte, int x, int y);
+
+    
+    //Calculer le score
+    int evaluerObjectif(const CarteObjectif *carte) const;
 };
 
 #endif
