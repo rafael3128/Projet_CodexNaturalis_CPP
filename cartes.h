@@ -4,6 +4,7 @@
 #include <vector>
 #include <array>
 #include <unordered_map>
+#include <cstddef>
 
 using namespace std;
 
@@ -71,6 +72,32 @@ JVertViolet, //deux cartes vertes alignées verticalement (qui ne se touchent pa
 LInvBleuRouge, //deux cartes bleues alignées verticalement (qui ne se touchent pas) et une carte rouge sur le coin haut droit de la première carte bleue (un espèce de L inversé)
 JInvVioletBleu}; //deux cartes violettes alignées verticalement (qui ne se touchent pas) et une carte bleue sur le coin haut gauche de la première carte violette (un espèce de J inversé)
 //Il y a  8 cartes objectifs de placement qui sont représentées par des codes 
+
+struct PartieSchema {
+  int dx;
+  int dy;
+  Couleur couleur;
+};
+
+struct DefinitionSchema {
+  std::array<PartieSchema, 3> parties;
+};
+
+inline const DefinitionSchema* obtenirDefinitionSchema(CodeSchema schema) {
+  static const std::array<DefinitionSchema, 8> definitions = {{
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::rouge}, PartieSchema{1, 1, Couleur::rouge}, PartieSchema{2, 2, Couleur::rouge}}},
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::vert}, PartieSchema{-1, 1, Couleur::vert}, PartieSchema{-2, 2, Couleur::vert}}},
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::bleu}, PartieSchema{1, 1, Couleur::bleu}, PartieSchema{2, 2, Couleur::bleu}}},
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::violet}, PartieSchema{-1, 1, Couleur::violet}, PartieSchema{-2, 2, Couleur::violet}}},
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::rouge}, PartieSchema{0, 2, Couleur::rouge}, PartieSchema{1, 3, Couleur::vert}}},
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::vert}, PartieSchema{0, 2, Couleur::vert}, PartieSchema{-1, 3, Couleur::violet}}},
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::bleu}, PartieSchema{0, 2, Couleur::bleu}, PartieSchema{1, 1, Couleur::rouge}}},
+    DefinitionSchema{{PartieSchema{0, 0, Couleur::violet}, PartieSchema{0, 2, Couleur::violet}, PartieSchema{-1, 1, Couleur::bleu}}}
+  }};
+
+  const std::size_t index = static_cast<std::size_t>(schema);
+  return index < definitions.size() ? &definitions[index] : nullptr;
+}
 
 //pour les objetcifs des objets => 4 cartes 
 // 3pts => une plume, une encre, un parchemin
