@@ -248,69 +248,78 @@ int Plateau::evaluerObjectif(const CarteObjectif* carte) const {
         return 0;
     }
 
-    if (carte->getCondition() == Condition::objet) {
-        const auto exigences = carte->getObjet();
-        if (exigences.empty()) {
-            return 0;
-        }
-
-        const std::array<Objet, 3> objets = {{Objet::plume, Objet::encre, Objet::parchemin}};
-        for (Objet objet : objets) {
-            const int quantiteRequise = static_cast<int>(std::count(exigences.begin(), exigences.end(), objet));
-            if (compterSymboles(objet) < quantiteRequise) {
-                return 0;
-            }
-        }
-        return static_cast<int>(carte->getScore());
-    }
-
-    if (carte->getCondition() == Condition::ressource) {
-        const auto exigences = carte->getRessource();
-        if (exigences.empty()) {
-            return 0;
-        }
-
-        const std::array<Ressource, 4> ressources = {{
-            Ressource::insecte, Ressource::animal, Ressource::plante, Ressource::champignon
-        }};
-        for (Ressource ressource : ressources) {
-            const int quantiteRequise = static_cast<int>(std::count(exigences.begin(), exigences.end(), ressource));
-            if (compterSymboles(ressource) < quantiteRequise) {
-                return 0;
-            }
-        }
-        return static_cast<int>(carte->getScore());
-    }
-
-    for (Schema schema : carte->getSchema()) {
-        const DefinitionSchema* definition = trouverDefinitionSchema(schema);
-        if (definition == nullptr) {
-            continue;
-        }
-
-        for (const CarteCoins* ancre : cartesActives) {
-            if (ancre == nullptr || ancre->getCouleur() != definition->cartes[0].couleur) {
-                continue;
-            }
-
-            std::array<const CarteCoins*, 3> cartesMotif{};
-            bool correspondance = true;
-            for (std::size_t index = 0; index < definition->cartes.size(); ++index) {
-                const auto& partie = definition->cartes[index];
-                cartesMotif[index] = retrouverCarte(ancre->getPosx() + partie.dx,
-                                                    ancre->getPosy() + partie.dy);
-                if (cartesMotif[index] == nullptr || cartesMotif[index]->getCouleur() != partie.couleur) {
-                    correspondance = false;
-                    break;
-                }
-            }
-
-            if (correspondance && cartesMotif[0] != cartesMotif[1]
-                && cartesMotif[0] != cartesMotif[2] && cartesMotif[1] != cartesMotif[2]) {
-                return definition->points;
-            }
-        }
+    switch (carte->getCondition()) {
+        case Condition::objet:
+        case Condition::ressource:
+            return evaluerObjectifSymboles(carte);
+        case Condition::schema:
+            return evaluerObjectifSchema(carte);
     }
 
     return 0;
+}
+
+int Plateau::evaluerObjectifSymboles(const CarteObjectif* carte) const {
+    const auto evaluerCondition = [this, score = static_cast<int>(carte->getScore())](const auto& exigences, const auto& elements) {
+        if (exigences.empty()) {
+            return 0;
+        }
+
+        int repetitions = 0;
+        bool premierElementRequis = true;
+        for (const auto element : elements) {
+            const int quantiteRequise = static_cast<int>(std::count(exigences.begin(), exigences.end(), element));
+            if (quantiteRequise > 0) {
+                const int repetitionsElement = compterSymboles(element) / quantiteRequise;
+                if (premierElementRequis || repetitionsElement < repetitions) {
+                    repetitions = repetitionsElement;
+                    premierElementRequis = false;
+                }
+            }
+        }
+        return repetitions * score;
+    };
+
+    if (carte->getCondition() == Condition::objet) {
+        const std::array<Objet, 3> objets = {{Objet::plume, Objet::encre, Objet::parchemin}};
+        return evaluerCondition(carte->getObjet(), objets);
+    }
+
+    if (carte->getCondition() == Condition::ressource) {
+        const std::array<Ressource, 4> ressources = {{
+            Ressource::insecte, Ressource::animal, Ressource::plante, Ressource::champignon
+        }};
+        return evaluerCondition(carte->getRessource(), ressources);
+    }
+
+    return 0;
+}
+
+int Plateau::evaluerObjectifSchema(const CarteObjectif* carte) const {
+    const DefinitionSchema* definition = obtenirDefinitionSchema(carte->getSchema());
+    if (definition == nullptr) {
+        return 0;
+    }
+
+    int occurrences = 0;
+    for (const CarteCoins* ancre : cartesActives) {
+        if (ancre == nullptr || ancre->getCouleur() != definition->parties[0].couleur) {
+            continue;
+        }
+
+        bool correspondance = true;
+        for (const PartieSchema& partie : definition->parties) {
+            const CarteCoins* carteMotif = retrouverCarte(ancre->getPosx() + partie.dx,
+                                                          ancre->getPosy() + partie.dy);
+            if (carteMotif == nullptr || carteMotif->getCouleur() != partie.couleur) {
+                correspondance = false;
+                break;
+            }
+        }
+        if (correspondance) {
+            ++occurrences;
+        }
+    }
+
+    return occurrences * static_cast<int>(carte->getScore());
 }

@@ -13,6 +13,8 @@ private:
     int compterSymboles(Ressource r) const;
     int compterSymboles(Objet o) const;
     int calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoinsCouverts) const;
+    int evaluerObjectifSymboles(const CarteObjectif* carte) const;
+    int evaluerObjectifSchema(const CarteObjectif* carte) const;
 public:
     Plateau() = default;
 
