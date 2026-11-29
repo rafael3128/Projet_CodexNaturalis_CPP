@@ -32,9 +32,8 @@ namespace {
             case ROUGE:  return CouleurPion::ROUGE;
             case VERT:   return CouleurPion::VERT;
             case BLEU:   return CouleurPion::BLEU;
-            case JAUNE:  return CouleurPion::JAUNE;
             case VIOLET: return CouleurPion::VIOLET;
-            default:     return CouleurPion::ROUGE;
+            default:     return CouleurPion::JAUNE;
         }
     }
 }
