@@ -122,15 +122,30 @@ bool Controleur::actionPiocher(Joueur& joueur, int choixPioche) {
     return false;
 }
 
+
 bool Controleur::jouerTour(Joueur& joueurActuel) {
     std::cout << "\n----------------------------------------" << std::endl;
     std::cout << "Tour de : " << joueurActuel.getNom()
         << " (Score : " << joueurActuel.getScore() << " pts)" << std::endl;
 
-
     bool cartePosee = false;
     while (!cartePosee) {
-        int maxIdx = joueurActuel.getMain().getNbCarte() - 1;
+        Main& mainJoueur = joueurActuel.getMain();
+        std::cout << "Cartes en main :" << std::endl;
+        for (int k = 0; k < mainJoueur.getNbCarte(); ++k) {
+            Carte* c = mainJoueur.getCarteMain()[k];
+            if (c == nullptr) {
+                std::cout << "  [" << k << "] Vide" << std::endl;
+                continue;
+            }
+            std::cout << "  [" << k << "] Carte #" << c->getId();
+            if (const auto* cc = dynamic_cast<const CarteCoins*>(c)) {
+                std::cout << (cc->getRecto() ? " (Recto)" : " (Verso)");
+            }
+            std::cout << std::endl;
+        }
+
+        int maxIdx = mainJoueur.getNbCarte() - 1;
         int indexMain = lireEntier("Choisir l'index de la carte dans la main (0 à " + std::to_string(maxIdx) + ") : ");
 
         int x = 0, y = 0;
@@ -142,7 +157,6 @@ bool Controleur::jouerTour(Joueur& joueurActuel) {
     }
 
     // Si les deux pioches sont vides, on ne force pas un tirage impossible
-
     if (!jeu->ressourcesVides() || !jeu->doruresVides()) {
         bool piocheReussie = false;
         while (!piocheReussie) {
@@ -150,9 +164,9 @@ bool Controleur::jouerTour(Joueur& joueurActuel) {
             piocheReussie = actionPiocher(joueurActuel, choixPioche);
         }
     }
+
     return true;
 }
-
 void Controleur::lancerBoucleDeJeu() {
     if (jeu == nullptr) return;
 
