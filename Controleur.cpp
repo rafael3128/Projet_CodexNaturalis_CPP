@@ -27,15 +27,16 @@ namespace {
         }
     }
 
-    CouleurPion convertirCouleurVersPion(Couleur c) {
-        switch (c) {
-            case ROUGE:  return CouleurPion::ROUGE;
-            case VERT:   return CouleurPion::VERT;
-            case BLEU:   return CouleurPion::BLEU;
-            case VIOLET: return CouleurPion::VIOLET;
-            default:     return CouleurPion::JAUNE;
-        }
+
+CouleurPion convertirCouleurVersPion(Couleur c) {
+    switch (c) {
+        case ROUGE:  return CouleurPion::Rouge;
+        case VERT:   return CouleurPion::Vert;
+        case BLEU:   return CouleurPion::Bleu;
+        case VIOLET: return CouleurPion::Violet;
+        default:     return CouleurPion::Rouge;
     }
+}
 }
 
 void Controleur::initialiserPartie() {
