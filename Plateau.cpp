@@ -1,5 +1,120 @@
 #include "Plateau.h"
 #include <algorithm>
+#include <ostream>
+
+void Plateau::afficher(std::ostream& sortie) const {
+    const CarteCoins* premiereCarte = nullptr;
+    int minX = 0;
+    int maxX = 0;
+    int minY = 0;
+    int maxY = 0;
+
+    for (const CarteCoins* carte : cartesActives) {
+        if (carte == nullptr) continue;
+        if (premiereCarte == nullptr) {
+            premiereCarte = carte;
+            minX = maxX = carte->getPosx();
+            minY = maxY = carte->getPosy();
+            continue;
+        }
+        minX = std::min(minX, carte->getPosx());
+        maxX = std::max(maxX, carte->getPosx());
+        minY = std::min(minY, carte->getPosy());
+        maxY = std::max(maxY, carte->getPosy());
+    }
+
+    if (premiereCarte == nullptr) {
+        sortie << "Plateau vide.\n";
+        return;
+    }
+
+    constexpr int pasHorizontal = 10;
+    constexpr int pasVertical = 4;
+    constexpr std::size_t largeurCarte = 13;
+    constexpr std::size_t hauteurCarte = 5;
+    const std::size_t largeur = static_cast<std::size_t>(maxX - minX) * pasHorizontal + largeurCarte;
+    const std::size_t hauteur = static_cast<std::size_t>(maxY - minY) * pasVertical + hauteurCarte;
+    std::vector<std::vector<char>> dessin(hauteur, std::vector<char>(largeur, ' '));
+    std::vector<std::vector<int>> proprietaires(hauteur, std::vector<int>(largeur, -1));
+
+    for (std::size_t index = 0; index < cartesActives.size(); ++index) {
+        const CarteCoins* carte = cartesActives[index];
+        if (carte == nullptr) continue;
+
+        const auto& coins = carte->getRecto() ? carte->getCoinsRecto() : carte->getCoinsVerso();
+        const auto afficherCoin = [](const Coin* coin) {
+            if (coin == nullptr) return std::string("???");
+            if (coin->getEtat() == Etat::recouvert) return std::string("###");
+            if (coin->getEtat() == Etat::cache) return std::string("   ");
+
+            switch (coin->getSymbole()) {
+                case Symbole::insecte: return std::string("Ins");
+                case Symbole::animal: return std::string("Ani");
+                case Symbole::plante: return std::string("Pla");
+                case Symbole::champignon: return std::string("Cha");
+                case Symbole::plume: return std::string("Plu");
+                case Symbole::encre: return std::string("Enc");
+                case Symbole::parchemin: return std::string("Par");
+                case Symbole::vide: return std::string("   ");
+            }
+            return std::string("???");
+        };
+
+        std::string etiquette = "#" + std::to_string(carte->getId());
+        constexpr std::size_t largeurInterieure = 11;
+        if (etiquette.size() > largeurInterieure) etiquette.resize(largeurInterieure);
+        const std::size_t espacesGauche = (largeurInterieure - etiquette.size()) / 2;
+        etiquette = std::string(espacesGauche, ' ') + etiquette;
+        etiquette += std::string(largeurInterieure - etiquette.size(), ' ');
+
+        const std::array<std::string, hauteurCarte> lignes = {{
+            afficherCoin(coins[0]) + "-------" + afficherCoin(coins[1]),
+            "|           |",
+            "|" + etiquette + "|",
+            "|           |",
+            afficherCoin(coins[2]) + "-------" + afficherCoin(coins[3])
+        }};
+
+        const std::size_t origineX = static_cast<std::size_t>(carte->getPosx() - minX) * pasHorizontal;
+        const std::size_t origineY = static_cast<std::size_t>(maxY - carte->getPosy()) * pasVertical;
+        for (std::size_t y = 0; y < hauteurCarte; ++y) {
+            for (std::size_t x = 0; x < largeurCarte; ++x) {
+                dessin[origineY + y][origineX + x] = lignes[y][x];
+                proprietaires[origineY + y][origineX + x] = static_cast<int>(index);
+            }
+        }
+    }
+
+    const auto couleurTerminal = [](Couleur couleur) {
+        switch (couleur) {
+            case Couleur::rouge: return "\033[31m";
+            case Couleur::vert: return "\033[32m";
+            case Couleur::bleu: return "\033[34m";
+            case Couleur::violet: return "\033[35m";
+            case Couleur::gris: return "\033[37m";
+        }
+        return "\033[0m";
+    };
+
+    sortie << "Plateau (superposition dans l'ordre de pose) :\n";
+    for (std::size_t y = 0; y < hauteur; ++y) {
+        int proprietaireCourant = -1;
+        for (std::size_t x = 0; x < largeur; ++x) {
+            const int proprietaire = proprietaires[y][x];
+            if (proprietaire != proprietaireCourant) {
+                if (proprietaireCourant >= 0) sortie << "\033[0m";
+                proprietaireCourant = proprietaire;
+                if (proprietaireCourant >= 0) {
+                    sortie << couleurTerminal(cartesActives[static_cast<std::size_t>(proprietaireCourant)]->getCouleur());
+                }
+            }
+            sortie << dessin[y][x];
+        }
+        if (proprietaireCourant >= 0) sortie << "\033[0m";
+        sortie << '\n';
+    }
+
+}
 
 // Retrouver une carte par ses coordonnées 
 CarteCoins* Plateau::retrouverCarte(int x, int y) const {
