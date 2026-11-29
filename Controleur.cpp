@@ -26,6 +26,17 @@ namespace {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         }
     }
+
+    CouleurPion convertirCouleurVersPion(Couleur c) {
+        switch (c) {
+            case ROUGE:  return CouleurPion::ROUGE;
+            case VERT:   return CouleurPion::VERT;
+            case BLEU:   return CouleurPion::BLEU;
+            case JAUNE:  return CouleurPion::JAUNE;
+            case VIOLET: return CouleurPion::VIOLET;
+            default:     return CouleurPion::ROUGE;
+        }
+    }
 }
 
 void Controleur::initialiserPartie() {
@@ -85,10 +96,16 @@ bool Controleur::actionPoserCarte(Joueur& joueur, int indexCarteMain, int x, int
     if (pointsGagnes >= 0) {
         mainJoueur.retirer_carte_main(indexCarteMain);
         joueur.majScore(pointsGagnes);
+
+        if (pointsGagnes > 0) {
+            Pion* pionJoueur = pisteScore.retrouverPion(convertirCouleurVersPion(joueur.getCouleur()));
+            pisteScore.ajouterPoints(pionJoueur, pointsGagnes);
+        }
+
         jeu->verifierDeclenchementFin();
 
         std::cout << "Carte posée en (" << x << ", " << y << ") [+" << pointsGagnes << " pts]." << std::endl;
-        if (jeu->estDernierTour()) {
+        if (jeu->estDernierTour() || pisteScore.estFinDePartie()) {
             std::cout << "(!) Le seuil de 20 points est atteint : c'est le dernier tour de table !" << std::endl;
         }
         return true;
@@ -121,7 +138,6 @@ bool Controleur::actionPiocher(Joueur& joueur, int choixPioche) {
 
     return false;
 }
-
 
 bool Controleur::jouerTour(Joueur& joueurActuel) {
     std::cout << "\n----------------------------------------" << std::endl;
@@ -167,6 +183,7 @@ bool Controleur::jouerTour(Joueur& joueurActuel) {
 
     return true;
 }
+
 void Controleur::lancerBoucleDeJeu() {
     if (jeu == nullptr) return;
 
