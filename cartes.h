@@ -212,7 +212,8 @@ inline std::ostream& operator<<(std::ostream& os, Symbole s) {
         case Symbole::plume: return os << "Plu";
         case Symbole::encre: return os << "Enc";
         case Symbole::parchemin: return os << "Par";
-        default:             return os << "   ";
+        case Symbole::vide: return os <<"   ";
+        default:             return os << "XXX";
     }
 }
 
@@ -312,11 +313,11 @@ public :
   void afficher() override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
     if (getRecto()==true) {
       std::array<std::array<std::string, 7>, 5> carte {{
-          {"+", "-", "-", "-", "-", "-", "+"},
+          {"+", "---", "-", "---", "-", "---", "+"},
           {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
           {"|", " "," ", std::to_string(getScore()), " ", " ", "|"},
           {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"+", "---", "-", "---", "-", "---", "+"}
           }};
       switch(getCouleur()) {
         case Couleur::rouge:
@@ -366,11 +367,11 @@ public :
   }
   if(getRecto()==false) {
       std::array<std::array<std::string, 7>, 5> carteVerso {{
-          {"+", "-", "-", "-", "-", "-", "+"},
+          {"+", "---", "-", "---", "-", "---", "+"},
           {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
           {"|", " ", " ",std::to_string(getScore()), " ", " ", "|"},
           {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"+", "---", "-", "---", "-", "---", "+"}
           }};
       switch(getCouleur()) {
         case Couleur::rouge:
@@ -453,11 +454,11 @@ class CarteDepart : public CarteCoins {
     void afficher() override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
     if (getRecto()==true) {
       std::array<std::array<std::string, 7>, 5> carte {{
-          {"+", "-", "-", "-", "-", "-", "+"},
+          {"+", "---", "-", "---", "-", "---", "+"},
           {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
           {"|", " "," ", " ", " ", " ", "|"},
           {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"+", "---", "-", "---", "-", "---", "+"}
           }}; 
           for (const auto& row : carte) {
               for (const auto& cellulle : row) {
@@ -468,11 +469,11 @@ class CarteDepart : public CarteCoins {
       }
     if(getRecto()==false) {
       std::array<std::array<std::string, 7>, 5> carteVerso {{
-          {"+", "-", "-", "-", "-", "-", "+"},
+          {"+", "---", "-", "---", "-", "---", "+"},
           {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
           {"|", " ", symToStr(symbolesCentrauxVerso[0]), " ", symToStr(symbolesCentrauxVerso[1]), " ", "|"},
           {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", symToStr(symbolesCentrauxVerso[2]), " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"+", "---", "-", "---", "-", "---", "+"}
           }}; 
           for (const auto& row : carteVerso) {
               for (const auto& cellulle : row) {
