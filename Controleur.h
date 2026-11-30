@@ -1,3 +1,4 @@
+#pragma once
 #include "PisteScore.h"
 #include "Jeu.h"
 #include <iostream>

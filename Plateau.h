@@ -54,6 +54,7 @@ public:
     
     //Calculer le score
     int evaluerObjectif(const CarteObjectif *carte) const;
+    void afficher(std::ostream& sortie) const;
 };
 
 #endif

@@ -2,58 +2,71 @@
 #include "cartes.h"
 #include <random>
 #include <algorithm>
-
+#include <stdexcept>
 
 enum class TypePioche {
-	RESSOURCES, DORURE
+    RESSOURCES,
+    DORURE
 };
 
 class Pioche {
-
-	Carte** cartes;
-	unsigned int nbCartes;
-	TypePioche type;
+private:
+    Carte** cartes;
+    unsigned int capacite;
+    unsigned int nbCartes;
+    TypePioche type;
 
 public:
-	Pioche(unsigned int taille, TypePioche t):type(t), nbCartes(taille){
-		cartes = new Carte * [taille];
+    Pioche(unsigned int tailleMax, TypePioche t)
+        : cartes(nullptr), capacite(tailleMax), nbCartes(0), type(t) {
+        if (capacite > 0) {
+            cartes = new Carte * [capacite];
+            for (unsigned int i = 0; i < capacite; ++i) {
+                cartes[i] = nullptr;
+            }
+        }
+    }
 
-		for (unsigned int i = 0; i < taille; i++)
-			cartes[i] = nullptr;
-	};
+    ~Pioche() {
+        delete[] cartes;
+    }
 
-	~Pioche() {
-		delete[] cartes;
-	}
+    Pioche(const Pioche&) = delete;
+    Pioche& operator=(const Pioche&) = delete;
 
-	Carte* piocher() {
-		if (estVide()) {
-			return nullptr;
-		}
+    bool ajouterCarte(Carte* carte) {
+        if (carte == nullptr || nbCartes >= capacite) {
+            return false;
+        }
+        cartes[nbCartes++] = carte;
+        return true;
+    }
 
-		return cartes[--nbCartes];
+    Carte* piocher() {
+        if (estVide()) {
+            return nullptr;
+        }
+        Carte* carteTiree = cartes[--nbCartes];
+        cartes[nbCartes] = nullptr;
+        return carteTiree;
+    }
 
-	}
+    bool estVide() const {
+        return nbCartes == 0;
+    }
 
-	bool estVide() const {
-		return nbCartes == 0;
-	}
+    unsigned int getNbCartes() const {
+        return nbCartes;
+    }
 
-	void melanger() {
-		std::random_device rd;
-		std::mt19937 gen(rd());
+    void melanger() {
+        if (nbCartes <= 1) return;
+        std::random_device rd;
+        std::mt19937 gen(rd());
+        std::shuffle(cartes, cartes + nbCartes, gen);
+    }
 
-		std::shuffle(cartes, cartes + nbCartes, gen);
-
-	}
-
-	TypePioche getType() const{
-		return type;
-	}
-
-	Pioche(const Pioche&) = delete;
-	Pioche& operator=(const Pioche&) = delete;
-
+    TypePioche getType() const {
+        return type;
+    }
 };
-
-
