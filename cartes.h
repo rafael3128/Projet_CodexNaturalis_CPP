@@ -8,6 +8,40 @@
 
 using namespace std;
 
+
+enum class Etat{
+visible,
+cache,
+recouvert};
+
+enum class Symbole {
+insecte,
+animal,
+plante, 
+champignon,
+plume,
+encre,
+parchemin,
+vide};
+
+enum class TypeCarte {
+ressource,
+dorure,
+depart};
+
+enum class Couleur {
+rouge,
+vert,
+bleu,
+violet,
+gris};
+
+enum class ConditionScore{
+rien,
+coin,
+plume,
+encre,
+parchemin};
 class Carte {
   private: 
     unsigned int id;
@@ -188,20 +222,6 @@ class CarteObjectif : public Carte {
  };
 
 
-enum class Etat{
-visible,
-cache,
-recouvert};
-
-enum class Symbole {
-insecte,
-animal,
-plante, 
-champignon,
-plume,
-encre,
-parchemin,
-vide};
 
 inline std::ostream& operator<<(std::ostream& os, Symbole s) {
     switch (s) {
@@ -250,18 +270,6 @@ class Coin {
     } //on remet le coin à son état original => si il a été recouvert durant la partie
 };
 
-enum class TypeCarte {
-ressource,
-dorure,
-depart};
-
-enum class Couleur {
-rouge,
-vert,
-bleu,
-violet,
-gris};
-
 class CarteCoins : public Carte {
   private : 
     TypeCarte type;
@@ -302,6 +310,7 @@ class CarteCoins : public Carte {
     void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw "erreur";};}
       };
   
+
 class CarteRessource : public CarteCoins {
 private : 
   unsigned int score; // toutes les cartes ressource n'ont pas forcément de score, mais si il est à 0, lorsque la carte est placée le score du joueur ne changera pas
@@ -421,12 +430,7 @@ public :
 }
 };
 
-enum class ConditionScore{
-rien,
-coin,
-plume,
-encre,
-parchemin};
+
 
 class CarteDorure : public CarteCoins {
 private : 
