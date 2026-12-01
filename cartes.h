@@ -342,13 +342,13 @@ public :
       carte = {{
           
           {"[" + symToStr(getCoinsRecto()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1]->getSymbole()) + "]"},
-          {"|", "std::to_string(getScore())", "|"},
+          {"|", std::to_string(getScore()), "|"},
           {"[" + symToStr(getCoinsRecto()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3]->getSymbole()) + "]"}
           }};}
     else {
       carte = {{
           {"[" + symToStr(getCoinsVerso()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1]->getSymbole()) + "]"},
-          {"|", "std::to_string(getScore())", "|"},
+          {"|", std::to_string(getScore()), "|"},
           {"[" + symToStr(getCoinsVerso()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3]->getSymbole()) + "]"}
           }};;}
       switch(getCouleur()) {
@@ -376,12 +376,11 @@ public :
           f<<"\033[0m";
           break;
         case Couleur::violet:
-           for (const auto& row : carte[ligne]) {
-              for (const auto& cellulle : row) {
-                  f << row;
-              }
+          f << "\033[35m";
+          for (const auto& cellulle : carte[ligne]) {
+            f << cellulle;
           }
-          f<<"\033[0m" << std::endl;
+          f << "\033[0m";
           break;
           
       }};
@@ -455,12 +454,11 @@ public :
           f<<"\033[0m";
           break;
         case Couleur::violet:
-           for (const auto& row : carte[ligne]) {
-              for (const auto& cellulle : row) {
-                  f << row;
-              }
+          f << "\033[35m";
+          for (const auto& cellulle : carte[ligne]) {
+            f << cellulle;
           }
-          f<<"\033[0m" << std::endl;
+          f << "\033[0m";
           break;
           
       }};
@@ -480,7 +478,7 @@ class CarteDepart : public CarteCoins {
        carte  = {{
           
           {"[" + symToStr(getCoinsRecto()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1]->getSymbole()) + "]"},
-          {"|", "std::to_string(getScore())", "|"},
+          {"|", "   ", "|"},
           {"[" + symToStr(getCoinsRecto()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3]->getSymbole()) + "]"}
           }};}
     else {
