@@ -327,9 +327,9 @@ public :
     if (getRecto()==true) {
       std::array<std::array<std::string, 7>, 5> carte {{
           {"+", "---", "-", "---", "-", "---", "+"},
-          {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
+          {"|", getCoinsRecto()[0]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", getCoinsRecto()[1]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
           {"|", " "," ", std::to_string(getScore()), " ", " ", "|"},
-          {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
+          {"|", getCoinsRecto()[2]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", getCoinsRecto()[3]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
           {"+", "---", "-", "---", "-", "---", "+"}
           }};
       switch(getCouleur()) {
@@ -381,9 +381,9 @@ public :
   if(getRecto()==false) {
       std::array<std::array<std::string, 7>, 5> carteVerso {{
           {"+", "---", "-", "---", "-", "---", "+"},
-          {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
+          {"|", getCoinsVerso()[0]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", getCoinsVerso()[1]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
           {"|", " ", " ",std::to_string(getScore()), " ", " ", "|"},
-          {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
+          {"|", getCoinsVerso()[2]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[2]->getSymbole()), " ", " ", " ", getCoinsVerso()[3]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
           {"+", "---", "-", "---", "-", "---", "+"}
           }};
       switch(getCouleur()) {
