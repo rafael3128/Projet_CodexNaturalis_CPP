@@ -69,7 +69,10 @@ void Plateau::afficher(std::ostream& sortie) const {
             CarteCoins* carte = grille[rangee][colonne];
             if (carte == nullptr) continue;
             sortie << "Carte en (" << carte->getPosx() << ", " << carte->getPosy() << ") :\n";
-            carte->afficher();
+            for (int ligne = 0; ligne < 3; ++ligne) {
+                carte->afficher(ligne, sortie);
+                sortie << '\n';
+            }
         }
     }
 }
