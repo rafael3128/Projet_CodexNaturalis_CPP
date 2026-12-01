@@ -8,12 +8,6 @@
 
 using namespace std;
 
-
-enum class Etat{
-visible,
-cache,
-recouvert};
-
 enum class Symbole {
 insecte,
 animal,
@@ -24,10 +18,19 @@ encre,
 parchemin,
 vide};
 
-enum class TypeCarte {
-ressource,
-dorure,
-depart};
+inline std::ostream& operator<<(std::ostream& os, Symbole s) {
+    switch (s) {
+        case Symbole::insecte: return os << "\033[35mIns\033[0m";
+        case Symbole::animal: return os << "\033[34mAni\033[0m";
+        case Symbole::plante: return os << "\033[32mPla\033[0m";
+        case Symbole::champignon: return os << "\033[31mCha\033[0m";
+        case Symbole::plume: return os << "Plu";
+        case Symbole::encre: return os << "Enc";
+        case Symbole::parchemin: return os << "Par";
+        case Symbole::vide: return os <<"   ";
+        default:             return os << "XXX";
+    }
+}
 
 enum class Couleur {
 rouge,
@@ -36,12 +39,66 @@ bleu,
 violet,
 gris};
 
+
+enum class Ressource {
+insecte,
+animal,
+plante, 
+champignon};
+inline std::ostream& operator<<(std::ostream& os, Ressource r) {
+    switch (r) {
+        case Ressource::insecte: return os << "Insecte";
+        case Ressource::animal: return os << "Animal";
+        case Ressource::plante: return os << "Plante";
+        case Ressource::champignon: return os << "Champignon";
+        default:             return os << "Inconnu";
+    }
+}
+
+inline std::string symToStr(Symbole s) {
+    std::ostringstream oss;
+    oss << s;
+    return oss.str();
+}
+
+enum class Objet{
+plume,
+encre,
+parchemin};
+
+inline std::ostream& operator<<(std::ostream& os, Objet o) {
+    switch (o) {
+        case Objet::plume: return os << "Plume";
+        case Objet::encre: return os << "Encre";
+        case Objet::parchemin: return os << "Parchemin";
+        break;
+    }
+}
+
+enum class TypeCarte {
+ressource,
+dorure,
+depart};
+
+enum class Condition {
+objet,
+ressource,
+schema};
+
 enum class ConditionScore{
 rien,
 coin,
 plume,
 encre,
 parchemin};
+
+enum class Etat{
+visible,
+cache,
+recouvert};
+
+
+
 class Carte {
   private: 
     unsigned int id;
@@ -62,39 +119,6 @@ class Carte {
     virtual void afficher()=0;
 };
 
-enum class Condition {
-objet,
-ressource,
-schema};
-
-enum class Ressource {
-insecte,
-animal,
-plante, 
-champignon};
-inline std::ostream& operator<<(std::ostream& os, Ressource r) {
-    switch (r) {
-        case Ressource::insecte: return os << "Insecte";
-        case Ressource::animal: return os << "Animal";
-        case Ressource::plante: return os << "Plante";
-        case Ressource::champignon: return os << "Champignon";
-        default:             return os << "Inconnu";
-    }
-}
-
-enum class Objet{
-plume,
-encre,
-parchemin};
-
-inline std::ostream& operator<<(std::ostream& os, Objet o) {
-    switch (o) {
-        case Objet::plume: return os << "Plume";
-        case Objet::encre: return os << "Encre";
-        case Objet::parchemin: return os << "Parchemin";
-        break;
-    }
-}
 
 enum class CodeSchema {// les formes décrites sont du haut vers le bas => score = 2 pour les diagonales, score = 3 pour les L/J
 diagonaleRouge, //trois cartes rouges en diagonale de droite à gauche
@@ -222,27 +246,6 @@ class CarteObjectif : public Carte {
  };
 
 
-
-inline std::ostream& operator<<(std::ostream& os, Symbole s) {
-    switch (s) {
-        case Symbole::insecte: return os << "\033[35mIns\033[0m";
-        case Symbole::animal: return os << "\033[34mAni\033[0m";
-        case Symbole::plante: return os << "\033[32mPla\033[0m";
-        case Symbole::champignon: return os << "\033[31mCha\033[0m";
-        case Symbole::plume: return os << "Plu";
-        case Symbole::encre: return os << "Enc";
-        case Symbole::parchemin: return os << "Par";
-        default:             return os << "   ";
-    }
-}
-
-inline std::string symToStr(Symbole s) {
-    std::ostringstream oss;
-    oss << s;
-    return oss.str();
-}
-
-
 class Coin { 
   private : 
     unsigned int position;
@@ -254,9 +257,11 @@ class Coin {
   public : 
     // constructeur
     Coin(unsigned int p, Etat e, Symbole s) 
-        : position((p >= 1 && p <= 4) ? p : 1), 
+        : position(p), 
           etat(e), 
-          symbole(s){}
+          symbole(s){
+            if (p < 1 || p > 4) throw /*Classe Exception => position doit être entre 1 et 4*/;
+          }
     // getteurs 
     unsigned int getPosition() const {return position;}
     Etat getEtat() const {return etat;}
@@ -282,7 +287,7 @@ class CarteCoins : public Carte {
     int posy;
   public : 
     // constructeur
-    CarteCoins(bool c=true, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
+    CarteCoins(unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, bool c=true) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
       for (int i = 0; i < 4; i++) {
             if(i+1!=coinsRecto[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/;
             if(i+1!=coinsVerso[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/; //=> idem pour le verso
@@ -315,17 +320,17 @@ class CarteRessource : public CarteCoins {
 private : 
   unsigned int score; // toutes les cartes ressource n'ont pas forcément de score, mais si il est à 0, lorsque la carte est placée le score du joueur ne changera pas
 public : 
-  CarteRessource(bool c, unsigned int i, TypeCarte t=TypeCarte::ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s) : CarteCoins(c, i, t, cr, cv, co), score(s) {}
+  CarteRessource(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, bool c=true, TypeCarte t=TypeCarte::ressource) : CarteCoins(i, t, cr, cv, co,c), score(s) {}
   unsigned int getScore() const {return score;}
   // methode 
   void afficher() override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
     if (getRecto()==true) {
       std::array<std::array<std::string, 7>, 5> carte {{
-          {"+", "-", "-", "-", "-", "-", "+"},
-          {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
+          {"+", "---", "-", "---", "-", "---", "+"},
+          {"|", getCoinsRecto()[0]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", getCoinsRecto()[1]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
           {"|", " "," ", std::to_string(getScore()), " ", " ", "|"},
-          {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"|", getCoinsRecto()[2]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", getCoinsRecto()[3]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
+          {"+", "---", "-", "---", "-", "---", "+"}
           }};
       switch(getCouleur()) {
         case Couleur::rouge:
@@ -375,11 +380,11 @@ public :
   }
   if(getRecto()==false) {
       std::array<std::array<std::string, 7>, 5> carteVerso {{
-          {"+", "-", "-", "-", "-", "-", "+"},
-          {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
+          {"+", "---", "-", "---", "-", "---", "+"},
+          {"|", getCoinsVerso()[0]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", getCoinsVerso()[1]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
           {"|", " ", " ",std::to_string(getScore()), " ", " ", "|"},
-          {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"|", getCoinsVerso()[2]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[2]->getSymbole()), " ", " ", " ", getCoinsVerso()[3]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
+          {"+", "---", "-", "---", "-", "---", "+"}
           }};
       switch(getCouleur()) {
         case Couleur::rouge:
@@ -439,7 +444,7 @@ private :
   ConditionScore conditionScore;
 public : 
   // constructeur
-  CarteDorure(bool c=true, unsigned int i, TypeCarte t=TypeCarte::dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::unordered_map<Ressource, int> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
+  CarteDorure(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::unordered_map<Ressource, int> cp, ConditionScore cs, bool c=true, TypeCarte t=TypeCarte::dorure) :  CarteCoins(i, t, cr, cv, co, c),
   conditionPlacement(cp), conditionScore(cs), score(s) {if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;}
   //getteur
   unsigned int getScore() const {return score;}
@@ -452,16 +457,16 @@ class CarteDepart : public CarteCoins {
   private : 
     std::vector<Symbole> symbolesCentrauxVerso;
   public : 
-    CarteDepart(bool c=true, unsigned int i, TypeCarte t=TypeCarte::depart, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co=Couleur::gris, std::vector<Symbole> scv) :  CarteCoins(c, i, t, cr, cv, co), symbolesCentrauxVerso(scv) {}
+    CarteDepart(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, std::vector<Symbole> scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {}
     std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
     void afficher() override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
     if (getRecto()==true) {
       std::array<std::array<std::string, 7>, 5> carte {{
-          {"+", "-", "-", "-", "-", "-", "+"},
+          {"+", "---", "-", "---", "-", "---", "+"},
           {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
           {"|", " "," ", " ", " ", " ", "|"},
           {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"+", "---", "-", "---", "-", "---", "+"}
           }}; 
           for (const auto& row : carte) {
               for (const auto& cellulle : row) {
@@ -472,11 +477,11 @@ class CarteDepart : public CarteCoins {
       }
     if(getRecto()==false) {
       std::array<std::array<std::string, 7>, 5> carteVerso {{
-          {"+", "-", "-", "-", "-", "-", "+"},
+          {"+", "---", "-", "---", "-", "---", "+"},
           {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
           {"|", " ", symToStr(symbolesCentrauxVerso[0]), " ", symToStr(symbolesCentrauxVerso[1]), " ", "|"},
           {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", symToStr(symbolesCentrauxVerso[2]), " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
+          {"+", "---", "-", "---", "-", "---", "+"}
           }}; 
           for (const auto& row : carteVerso) {
               for (const auto& cellulle : row) {
