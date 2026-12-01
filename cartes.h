@@ -463,9 +463,9 @@ class CarteDepart : public CarteCoins {
     if (getRecto()==true) {
       std::array<std::array<std::string, 7>, 5> carte {{
           {"+", "---", "-", "---", "-", "---", "+"},
-          {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
+          {"|", getCoinsRecto()[0]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", getCoinsRecto()[1]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
           {"|", " "," ", " ", " ", " ", "|"},
-          {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
+          {"|", getCoinsRecto()[2]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", getCoinsRecto()[3]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
           {"+", "---", "-", "---", "-", "---", "+"}
           }}; 
           for (const auto& row : carte) {
@@ -478,9 +478,9 @@ class CarteDepart : public CarteCoins {
     if(getRecto()==false) {
       std::array<std::array<std::string, 7>, 5> carteVerso {{
           {"+", "---", "-", "---", "-", "---", "+"},
-          {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
+          {"|", getCoinsVerso()[0]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", getCoinsVerso()[1]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
           {"|", " ", symToStr(symbolesCentrauxVerso[0]), " ", symToStr(symbolesCentrauxVerso[1]), " ", "|"},
-          {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", symToStr(symbolesCentrauxVerso[2]), " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
+          {"|", getCoinsVerso()[2]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[2]->getSymbole()), " ", symToStr(symbolesCentrauxVerso[2]), " ", getCoinsVerso()[3]->getEtat() == Etat::recouvert ? std::string("###") : symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
           {"+", "---", "-", "---", "-", "---", "+"}
           }}; 
           for (const auto& row : carteVerso) {
