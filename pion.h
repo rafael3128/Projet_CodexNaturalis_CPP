@@ -3,7 +3,7 @@
 
 #include <string>
 
-enum class CouleurPion { Rouge, Bleu, Vert, Violet };
+enum class CouleurPion { Rouge, Bleu, Vert, Violet};
 
 class Pion {
 private:
