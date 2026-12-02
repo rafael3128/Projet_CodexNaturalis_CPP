@@ -38,6 +38,7 @@ class Joueur{
         ~Joueur() {
         delete plateau;
         delete main;
+        delete pion;
     }
         // Interdiction de la copie et affectation
         Joueur(const Joueur&) = delete;

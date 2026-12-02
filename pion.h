@@ -12,6 +12,7 @@ private:
 
 public:
     Pion(CouleurPion c) : couleur(c), position(0) {}
+    ~Pion() = default;
 
     CouleurPion getCouleur() const { return couleur; }
     int getPosition() const { return position; }
