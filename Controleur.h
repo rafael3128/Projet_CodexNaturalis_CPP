@@ -9,6 +9,21 @@ private:
 	Jeu* jeu; 
 	PisteScore pisteScore;
 
+	// méthodes privés
+	// Affichages console
+    void afficherEtatGlobal() const;
+    void afficherPlateau(const Joueur& joueur) const;
+    void afficherMain(const Joueur& joueur) const;
+    void afficherMenuTour(const Joueur& joueur) const;
+
+    // Interactions utilisateur (saisie -> appel aux actions)
+    bool demanderEtPoserCarte(Joueur& joueur);
+    bool demanderEtPiocher(Joueur& joueur);
+    void actionConsulterPlateauAdverse() const;
+
+
+
+
 public:
 	Controleur(Jeu* j) : jeu(j) {}
 
@@ -21,7 +36,7 @@ public:
 
 	//Methodes de déroulement du jeu
 
-	void initialiserPartir();
+	void initialiserPartie();
 	void lancerBoucleDeJeu();
 
 	//Actions d'un tour
@@ -30,9 +45,12 @@ public:
 	bool actionPoserCarte(Joueur& joueur, int indexCarteMain, int x, int y, bool recto);
 	bool actionPiocher(Joueur& joueur, int choixPioche);
 
+	// affichage
+	void Controleur::afficherMain(const Joueur& joueur) const;
+
 	//Fin de partie
 
-	void calculerScoreFinaux();
+	void calculerScoresFinaux();
 	void afficherGagnant();
 
  };

@@ -86,3 +86,43 @@ void Main::ajouter_carte_objectif_secret(CarteObjectif *c) {
     }
     carteObjectifSecret = c;
 }
+
+
+void Main::afficher(std::ostream& sortie) const {
+    sortie << "Main (" << nbCarte << "/" << maxCarte << " cartes) :\n";
+
+    if (nbCarte == 0) {
+        sortie << "  (Aucune carte en main)\n";
+    } else {
+        for (int i = 0; i < nbCarte; ++i) {
+            Carte* carte = carteMain[i];
+            if (carte == nullptr) {
+                sortie << "[" << i << "] Vide\n";
+                continue;
+            }
+
+            sortie << "[" << i << "] Carte #" << carte->getId();
+            if (const auto* cc = dynamic_cast<const CarteCoins*>(carte)) {
+                sortie << (cc->getRecto() ? " (Recto)" : " (Verso)");
+            }
+            sortie << " :\n";
+
+            for (int ligne = 0; ligne < 3; ++ligne) {
+                carte->afficher(ligne, sortie);
+                sortie << '\n';
+            }
+        }
+    }
+
+    sortie << "Objectif secret : ";
+    if (carteObjectifSecret != nullptr) {
+        carteObjectifSecret->afficher(-1, sortie);
+    } else {
+        sortie << "Aucun\n";
+    }
+
+    if (carteObjectifCommun != nullptr) {
+        sortie << "Objectif commun : ";
+        carteObjectifCommun->afficher(-1, sortie);
+    }
+}

@@ -37,6 +37,15 @@ CouleurPion convertirCouleurVersPion(Couleur c) {
         default:     return CouleurPion::Rouge;
     }
 }
+
+void Controleur::afficherMain(const Joueur& joueur) const {
+    std::cout << "\n=== MAIN DE " << joueur.getNom() << " ===\n";
+    joueur.getMain().afficher(std::cout);
+    std::cout << "===================================\n";
+}
+
+
+
 }
 
 void Controleur::initialiserPartie() {
@@ -48,6 +57,7 @@ void Controleur::initialiserPartie() {
 
     for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
         Joueur& j = jeu->getJoueur(i);
+        pisteScore.ajouterPion(&j.getPion());
 
         try {
             if (!jeu->ressourcesVides()) {
@@ -98,8 +108,7 @@ bool Controleur::actionPoserCarte(Joueur& joueur, int indexCarteMain, int x, int
         joueur.majScore(pointsGagnes);
 
         if (pointsGagnes > 0) {
-            Pion* pionJoueur = pisteScore.retrouverPion(convertirCouleurVersPion(joueur.getCouleur()));
-            pisteScore.ajouterPoints(pionJoueur, pointsGagnes);
+            pisteScore.ajouterPoints(&joueur.getPion(), pointsGagnes);
         }
 
         jeu->verifierDeclenchementFin();
