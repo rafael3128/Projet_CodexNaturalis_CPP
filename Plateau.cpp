@@ -3,6 +3,10 @@
 #include <ostream>
 
 void Plateau::afficher(std::ostream& sortie) const {
+    if (!sortie) {
+        throw ExceptionGrave("Le flux de sortie du plateau est invalide");
+    }
+
     const CarteCoins* premiereCarte = nullptr;
     int minX = 0;
     int maxX = 0;
@@ -81,7 +85,7 @@ void Plateau::afficher(std::ostream& sortie) const {
 // Retrouver une carte par ses coordonnées 
 CarteCoins* Plateau::retrouverCarte(int x, int y) const {
     for (auto* carte : cartesActives) {
-        if (carte->getPosx() == x && carte->getPosy() == y) {
+        if (carte != nullptr && carte->getPosx() == x && carte->getPosy() == y) {
             return carte;
         }
     }
@@ -167,7 +171,9 @@ int Plateau::compterSymboles(Objet o) const {
 
 // Vérifie la condition pour les cartes dorures
 bool Plateau::verifierCondition(CarteDorure* carteDorure) const {
-    if (carteDorure == nullptr) return false;
+    if (carteDorure == nullptr) {
+        throw ExceptionGrave("Impossible de vérifier la condition d'une carte dorure nulle");
+    }
 
     if(!carteDorure->getRecto()){//la condition de la carte dorure est necessaire que quand la carte est recto
         return true;
@@ -185,7 +191,7 @@ bool Plateau::verifierCondition(CarteDorure* carteDorure) const {
 // Poser la carte 
 int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
     if (carte == nullptr) {
-        return -1;
+        throw ExceptionGrave("Impossible de poser une carte nulle");
     }
 
     if (retrouverCarte(x, y) != nullptr) {
@@ -261,7 +267,7 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
 
 int Plateau::calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoinsCouverts) const {
     if (carte == nullptr) {
-        return 0;
+        throw ExceptionGrave("Impossible de calculer le score d'une carte nulle");
     }
 
     // 1. CarteDorure jouée au RECTO
@@ -322,7 +328,7 @@ int Plateau::calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoins
 
 int Plateau::evaluerObjectif(const CarteObjectif* carte) const {
     if (carte == nullptr) {
-        return 0;
+        throw ExceptionGrave("Impossible d'évaluer un objectif nul");
     }
 
     switch (carte->getCondition()) {
@@ -337,6 +343,10 @@ int Plateau::evaluerObjectif(const CarteObjectif* carte) const {
 }
 
 int Plateau::evaluerObjectifSymboles(const CarteObjectif* carte) const {
+    if (carte == nullptr) {
+        throw ExceptionGrave("Impossible d'évaluer les symboles d'un objectif nul");
+    }
+
     const auto evaluerCondition = [this, score = static_cast<int>(carte->getScore())](const auto& exigences, const auto& elements) {
         if (exigences.empty()) {
             return 0;
@@ -373,9 +383,13 @@ int Plateau::evaluerObjectifSymboles(const CarteObjectif* carte) const {
 }
 
 int Plateau::evaluerObjectifSchema(const CarteObjectif* carte) const {
+    if (carte == nullptr) {
+        throw ExceptionGrave("Impossible d'évaluer le schéma d'un objectif nul");
+    }
+
     const DefinitionSchema* definition = obtenirDefinitionSchema(carte->getSchema());
     if (definition == nullptr) {
-        return 0;
+        throw ExceptionGrave("Le code de schéma de l'objectif est invalide");
     }
 
     int occurrences = 0;
