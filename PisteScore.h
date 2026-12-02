@@ -6,6 +6,7 @@
 #include <iostream>
 #include <algorithm>
 #include "pion.h"
+#include "exception.h"
 
 class PisteScore {
 private:
@@ -31,7 +32,7 @@ public:
     // Retrouver un pion (ou son nombre de points) selon sa couleur
     Pion* retrouverPion(CouleurPion couleur) {
         for (auto* pion : pions) {
-            if (pion->getCouleur() == couleur) {
+            if (pion != nullptr && pion->getCouleur() == couleur) {
                 return pion;
             }
         }
@@ -41,7 +42,7 @@ public:
     // Vérifier si la fin de partie est déclenchée (>= 20 points)
     bool estFinDePartie() const {
         for (const auto* pion : pions) {
-            if (pion->getPosition() >= 20) {
+            if (pion != nullptr && pion->getPosition() >= 20) {
                 return true;
             }
         }
@@ -49,6 +50,10 @@ public:
     }
 
     void afficher(std::ostream& sortie = std::cout) const {
+        if (!sortie) {
+            throw ExceptionGrave("Le flux de sortie de la piste de score est invalide");
+        }
+
         constexpr int nombreCases = 30;
         constexpr int casesParRangee = 10;
         constexpr std::size_t largeurCase = 5;
