@@ -5,6 +5,7 @@
 #include <array>
 #include <unordered_map>
 #include <cstddef>
+#include "exception.h"
 
 using namespace std;
 
@@ -118,7 +119,7 @@ class Carte {
     // constructeur
     Carte(bool c, unsigned int i) : coin(c), id(i) {};
     // destructeur
-    ~Carte() = default;
+    virtual ~Carte() = default;
     // impossibilité de copie
     Carte(const Carte&) = delete;
     Carte& operator=(const Carte&) = delete;
@@ -195,8 +196,8 @@ class CarteObjectif : public Carte {
       sequenceRes(cond == Condition::ressource ? res : std::vector<Ressource>()), 
       sequenceObj(cond == Condition::objet ? obj : std::vector<Objet>()), 
       schemaCarte(cond == Condition::schema ? sch : CodeSchema()) {
-      if (c!=false) throw /*Classe Exception => carte objectif ne peut pas avoir de coins*/;
-      if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;
+      if (c!=false) throw ExceptionGrave("Une carte objectif ne peut pas avoir de coins");
+      if (s<1) throw  ExceptionGrave("Une carte objectif doit avoir un score positif et non nul");
       }// on initilise que la sequence de la condition
     // getteurs
     unsigned int getScore() const {return score;}
@@ -208,7 +209,7 @@ class CarteObjectif : public Carte {
     ~CarteObjectif()=default;
   // methode
     void afficher(int ligne, std::ostream& f) override {
-      if (ligne!=-1) throw /*Classe Exception => une carte objectif ne peux pas être placée*/;
+      if (ligne!=-1) throw ExceptionGrave("Une carte objectif ne peut pas être placée");
       switch (TypeCondition) {
         case Condition::objet:
           f << "Carte Objectif - Score: " << score << ", Condition: Objet, Sequence: ";
@@ -272,7 +273,7 @@ class Coin {
         : position(p), 
           etat(e), 
           symbole(s){
-            if (p < 1 || p > 4) throw /*Classe Exception => position doit être entre 1 et 4*/;
+            if (p < 1 || p > 4) throw ExceptionGrave("Le rang du coin doit être comprise entre 1 et 4");
           }
     // getteurs 
     unsigned int getPosition() const {return position;}
@@ -301,10 +302,10 @@ class CarteCoins : public Carte {
     // constructeur
     CarteCoins(unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, bool c=true) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
       for (int i = 0; i < 4; i++) {
-            if(i+1!=coinsRecto[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/;
-            if(i+1!=coinsVerso[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/; //=> idem pour le verso
-            if(coinsRecto[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
-            if(coinsVerso[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
+            if(i+1!=coinsRecto[i]->getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
+            if(i+1!=coinsVerso[i]->getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
+            if(coinsRecto[i]==nullptr) throw ExceptionGrave("Un coin recto ne peut pas être nul");
+            if(coinsVerso[i]==nullptr) throw ExceptionGrave("Un coin verso ne peut pas être nul");
     }}
     // getteurs
     TypeCarte getType() const {return type;}
@@ -335,8 +336,8 @@ public :
   CarteRessource(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, bool c=true, TypeCarte t=TypeCarte::ressource) : CarteCoins(i, t, cr, cv, co,c), score(s) {}
   unsigned int getScore() const {return score;}
   // methode 
-  void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
-    if (ligne<0 || ligne>2) throw /*Classe Exception => la ligne doit être entre 0 et 2*/;
+  void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+    if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
     std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
       carte = {{
@@ -396,23 +397,21 @@ private :
 public : 
   // constructeur
   CarteDorure(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::unordered_map<Ressource, int> cp, ConditionScore cs, bool c=true, TypeCarte t=TypeCarte::dorure) :  CarteCoins(i, t, cr, cv, co, c),
-  conditionPlacement(cp), conditionScore(cs), score(s) {if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;}
+  conditionPlacement(cp), conditionScore(cs), score(s) {if (s<1) throw  ExceptionGrave("Le score doit être positif et non nul");}
   //getteur
   unsigned int getScore() const {return score;}
   std::unordered_map<Ressource, int> getConditionPlacement() const {return conditionPlacement;}
   ConditionScore getConditionScore() const {return conditionScore;}
-    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
-    if (ligne<0 || ligne>2) throw /*Classe Exception => la ligne doit être entre 0 et 2*/;
+    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+    if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
     std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
        std::ostringstream centre;
-        
-        // 1. Score et ConditionScore (ex: "2/Plume" ou juste "3" si rien)
+      
         if (score > 0) {
             centre << score << conditionScore;
         }
 
-        // 2. Conditions de placement (ex: " 2F 1A")
         for (const auto& [ressource, quantite] : conditionPlacement) {
             centre << " " << quantite << ressource;
         }
@@ -471,8 +470,8 @@ class CarteDepart : public CarteCoins {
   public : 
     CarteDepart(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, std::vector<Symbole> scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {}
     std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
-    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
-      if (ligne<0 || ligne>2) throw /*Classe Exception => la ligne doit être entre 0 et 2*/;
+    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+      if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
         std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
        carte  = {{
@@ -484,7 +483,7 @@ class CarteDepart : public CarteCoins {
     else {
       carte = {{
           {"[" + symToStr(getCoinsVerso()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1]->getSymbole()) + "]"},
-          {"|", " " + symToStr(symbolesCentrauxVerso[0]) + " ", "|"},
+          {"|", " " + symToStr(symbolesCentrauxVerso[0]) +  symToStr(symbolesCentrauxVerso[1])+" ", "|"},
           {"[" + symToStr(getCoinsVerso()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3]->getSymbole()) + "]"}
           }};;}
           
