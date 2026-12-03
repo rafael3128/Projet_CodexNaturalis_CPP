@@ -217,6 +217,7 @@ class CarteObjectif : public Carte {
             f << obj << " ";
             }
             f << std::endl;
+          break;
         case Condition::ressource:
           f << "Carte Objectif - Score: " << score << ", Condition: Ressource, Sequence: ";
           for (const auto& res : sequenceRes) {
@@ -325,7 +326,7 @@ class CarteCoins : public Carte {
     // méthodes
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
     void setPlacer() {if(placee==false) {placee=true;}}
-    void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw "erreur";};}
+    void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw ExceptionGrave("La carte n'est pas placée sur le plateau");};}
       };
   
 
@@ -468,7 +469,9 @@ class CarteDepart : public CarteCoins {
   private : 
     std::vector<Symbole> symbolesCentrauxVerso;
   public : 
-    CarteDepart(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, std::vector<Symbole> scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {}
+    CarteDepart(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, std::vector<Symbole> scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {
+      if (scv.size() != 2) throw ExceptionGrave("Une carte départ doit avoir exactement deux symboles centraux");
+    }
     std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
     void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
       if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
@@ -489,7 +492,7 @@ class CarteDepart : public CarteCoins {
           
           for (const auto& row : carte[ligne]) {
                   f << row;
-              }
+              };
 
   };
 };
