@@ -1,13 +1,11 @@
 #pragma once
-#include "PisteScore.h"
 #include "Jeu.h"
 #include <iostream>
-#include <vector>
+#include <string>
 
 class Controleur {
 private:
-	Jeu* jeu; 
-	PisteScore pisteScore;
+    Jeu* jeu;
 
 	// méthodes privés
 	// Affichages console
@@ -41,9 +39,8 @@ public:
 
 	//Actions d'un tour
 
-	bool jouerTour(Joueur& joueurActuel);
-	bool actionPoserCarte(Joueur& joueur, int indexCarteMain, int x, int y, bool recto);
-	bool actionPiocher(Joueur& joueur, int choixPioche);
+    Controleur(const Controleur&) = delete;
+    Controleur& operator=(const Controleur&) = delete;
 
 	// affichage
 	void Controleur::afficherMain(const Joueur& joueur) const;
@@ -53,4 +50,7 @@ public:
 	void calculerScoresFinaux();
 	void afficherGagnant();
 
- };
+    // Fin de partie
+    void calculerScoresFinaux() const;
+    void afficherGagnant() const;
+};

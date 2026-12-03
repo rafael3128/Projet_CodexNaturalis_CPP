@@ -2,6 +2,7 @@
 #define PION_H
 
 #include <string>
+#include "exception.h"
 
 enum class CouleurPion { Rouge, Bleu, Vert, Violet};
 
@@ -18,8 +19,14 @@ public:
     int getPosition() const { return position; }
 
     void avancer(int points) {
-        position += points;
-        if (position > 29) position = 29; // Le score max sur la piste est 29; on s'occupe pas de terminer le jeu ici
+        if (points < 0) {
+            throw ExceptionGrave("Le nombre de points à ajouter ne peut pas être négatif");
+        }
+        if (points >= 29 - position) {
+            position = 29;
+        } else {
+            position += points;
+        }
     }
 
     std::string getCouleurString() const {
