@@ -32,15 +32,11 @@ class Joueur{
 
     public:
         // Constructeur de Joueur : construit également sa main et son plateau
-        Joueur(size_t id, const std::string& nom, CouleurPion c) : 
-        id(id), nom(nom),score(0),plateau(new Plateau()), main(new Main()),pion(new Pion(c)){} // la couleur est passé en argument pour le pion
+        Joueur(size_t id, const std::string& nom, CouleurPion c); // la couleur est passé en argument pour le pion
 
         //Destructeur de Joueur : plateau et main également
-        ~Joueur() {
-        delete plateau;
-        delete main;
-        delete pion;
-    }
+        ~Joueur();
+
         // Interdiction de la copie et affectation
         Joueur(const Joueur&) = delete;
         Joueur& operator=(const Joueur&) = delete;

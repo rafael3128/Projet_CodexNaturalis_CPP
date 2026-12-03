@@ -3,12 +3,22 @@
 
 // MÉTHODES POUR JOUEUR
 
+
+Joueur::Joueur(size_t id, const std::string& nom, CouleurPion c): 
+    id(id), nom(nom), score(0),plateau(new Plateau()), main(new Main()), pion(new Pion(c)) {}
+
+Joueur::~Joueur() {
+    delete plateau;
+    delete main;
+    delete pion;
+}
+
+
 void Joueur::majScore(int point){
     if (point > 0) {
         score += point;
     }
 }
-
 
 int Joueur::calculScoreFinal() {
     int scoreBonus = 0;
