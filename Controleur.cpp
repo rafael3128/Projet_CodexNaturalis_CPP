@@ -123,6 +123,78 @@ void Controleur::afficherMenuTour(const Joueur& joueur) const {
               << "  5. Poser une carte\n";
 }
 
+void Controleur::actionConsulterPlateauAdverse() const {
+    if (jeu == nullptr || jeu->getNbJoueurs() == 0) return;
+
+    std::cout << "\nChoisissez le joueur dont vous voulez voir le plateau :\n";
+    for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
+        const Joueur& j = jeu->getJoueur(i);
+        std::cout << "  [" << i << "] " << j.getNom()
+                  << " (" << j.getScore() << " pts)\n";
+    }
+
+    int indexChoisi = lireEntierBorne(
+        "Numéro du joueur : ",
+        0,
+        static_cast<int>(jeu->getNbJoueurs()) - 1
+    );
+
+    afficherPlateau(jeu->getJoueur(static_cast<unsigned int>(indexChoisi)));
+}
+
+bool Controleur::demanderEtPoserCarte(unsigned int indexJoueur) {
+    Joueur& joueur = jeu->getJoueur(indexJoueur);
+    const Main& mainJoueur = joueur.getMain();
+
+    if (mainJoueur.getNbCarte() == 0) {
+        std::cout << "Vous n'avez aucune carte en main à poser.\n";
+        return false;
+    }
+
+    afficherMain(joueur);
+
+    int maxIdx = mainJoueur.getNbCarte() - 1;
+    int indexMain = lireEntierBorne(
+        "Choisir l'index de la carte dans la main (0 à " + std::to_string(maxIdx) + ") : ",
+        0,
+        maxIdx
+    );
+
+    int x = 0, y = 0;
+    lireDeuxEntiers("Entrer les coordonnées (x y) : ", x, y);
+
+    bool recto = lireFaceRecto("Choisissez la face de la carte");
+
+    try {
+        return actionPoserCarte(indexJoueur, indexMain, x, y, recto);
+    }
+    catch (const ExceptionRetry& e) {
+        std::cout << e.getMessage() << std::endl;
+        return false;
+    }
+}
+
+bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
+    if (jeu->ressourcesVides() && jeu->doruresVides()) {
+        std::cout << "Les deux pioches sont vides, vous ne piochez pas.\n";
+        return true;
+    }
+
+    std::cout << "\n--- Phase de pioche ---\n";
+    std::cout << "  1. Pioche Ressource (" << (jeu->ressourcesVides() ? "VIDE" : "Disponible") << ")\n";
+    std::cout << "  2. Pioche Dorure    (" << (jeu->doruresVides() ? "VIDE" : "Disponible") << ")\n";
+
+    int choixPioche = lireEntierBorne("Votre choix de pioche (1 ou 2) : ", 1, 2);
+
+    try {
+        return actionPiocher(indexJoueur, choixPioche);
+    }
+    catch (const ExceptionRetry& e) {
+        std::cout << e.getMessage() << std::endl;
+        return false;
+    }
+}
+
 
 void Controleur::initialiserPartie() {
     std::cout << "Lancement de la partie..." << std::endl;
