@@ -1,3 +1,6 @@
+#ifndef CARTES_H
+#define CARTES_H
+
 #include <iostream>
 #include <string>
 #include <sstream>
@@ -93,7 +96,7 @@ plume,
 encre,
 parchemin};
 
-std::ostream& operator<<(std::ostream& os, ConditionScore cs) {
+inline std::ostream& operator<<(std::ostream& os, ConditionScore cs) {
     switch (cs) {
         case ConditionScore::rien:      return os; // N'affiche rien
         case ConditionScore::coin:      return os << "/Coin"; // ou "/C"
@@ -493,3 +496,5 @@ class CarteDepart : public CarteCoins {
 
   };
 };
+
+#endif
