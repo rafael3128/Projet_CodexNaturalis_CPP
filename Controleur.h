@@ -1,37 +1,31 @@
-#include "PisteScore.h"
+#pragma once
 #include "Jeu.h"
 #include <iostream>
-#include <vector>
+#include <string>
 
 class Controleur {
 private:
-	Jeu* jeu; 
-	PisteScore pisteScore;
+    Jeu* jeu;
+
+    void afficherEtatTour(const Joueur& joueurActuel) const;
 
 public:
-	Controleur(Jeu* j) : jeu(j) {}
+    explicit Controleur(Jeu* j);
+    ~Controleur() = default;
 
-	~Controleur() = default;
+    Controleur(const Controleur&) = delete;
+    Controleur& operator=(const Controleur&) = delete;
 
-	//Suppression de la copie
+    // Déroulement de la partie
+    void initialiserPartie();
+    void lancerBoucleDeJeu();
 
-	Controleur(const Controleur&) = delete;
-	Controleur& operator=(const Controleur&) = delete;
+    // Actions d'un tour
+    bool jouerTour(unsigned int indexJoueur);
+    bool actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, int x, int y, bool recto);
+    bool actionPiocher(unsigned int indexJoueur, int choixPioche);
 
-	//Methodes de déroulement du jeu
-
-	void initialiserPartir();
-	void lancerBoucleDeJeu();
-
-	//Actions d'un tour
-
-	bool jouerTour(Joueur& joueurActuel);
-	bool actionPoserCarte(Joueur& joueur, int indexCarteMain, int x, int y, bool recto);
-	bool actionPiocher(Joueur& joueur, int choixPioche);
-
-	//Fin de partie
-
-	void calculerScoreFinaux();
-	void afficherGagnant();
-
- };
+    // Fin de partie
+    void calculerScoresFinaux() const;
+    void afficherGagnant() const;
+};
