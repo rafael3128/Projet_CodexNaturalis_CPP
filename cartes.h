@@ -5,33 +5,41 @@
 #include <array>
 #include <unordered_map>
 #include <cstddef>
+#include "exception.h"
 
 using namespace std;
 
-class Carte {
-  private: 
-    unsigned int id;
-    bool coin;
-  public: 
-    // constructeur
-    Carte(bool c, unsigned int i) : coin(c), id(i) {};
-    // destructeur
-    ~Carte() = default;
-    // impossibilité de copie
-    Carte(const Carte&) = delete;
-    Carte& operator=(const Carte&) = delete;
+enum class Symbole {
+insecte,
+animal,
+plante, 
+champignon,
+plume,
+encre,
+parchemin,
+vide};
 
-    // getteurs
-    unsigned int getId() const {return id;}
-    bool getCoin() const {return coin;}
-    // methode 
-    virtual void afficher()=0;
-};
+inline std::ostream& operator<<(std::ostream& os, Symbole s) {
+    switch (s) {
+        case Symbole::insecte: return os << "\033[35mIns\033[0m";
+        case Symbole::animal: return os << "\033[34mAni\033[0m";
+        case Symbole::plante: return os << "\033[32mPla\033[0m";
+        case Symbole::champignon: return os << "\033[31mCha\033[0m";
+        case Symbole::plume: return os << "Plu";
+        case Symbole::encre: return os << "Enc";
+        case Symbole::parchemin: return os << "Par";
+        case Symbole::vide: return os <<"   ";
+        default:             return os << "XXX";
+    }
+}
 
-enum class Condition {
-objet,
-ressource,
-schema};
+enum class Couleur {
+rouge,
+vert,
+bleu,
+violet,
+gris};
+
 
 enum class Ressource {
 insecte,
@@ -48,6 +56,12 @@ inline std::ostream& operator<<(std::ostream& os, Ressource r) {
     }
 }
 
+inline std::string symToStr(Symbole s) {
+    std::ostringstream oss;
+    oss << s;
+    return oss.str();
+}
+
 enum class Objet{
 plume,
 encre,
@@ -61,6 +75,62 @@ inline std::ostream& operator<<(std::ostream& os, Objet o) {
         break;
     }
 }
+
+enum class TypeCarte {
+ressource,
+dorure,
+depart};
+
+enum class Condition {
+objet,
+ressource,
+schema};
+
+enum class ConditionScore{
+rien,
+coin,
+plume,
+encre,
+parchemin};
+
+std::ostream& operator<<(std::ostream& os, ConditionScore cs) {
+    switch (cs) {
+        case ConditionScore::rien:      return os; // N'affiche rien
+        case ConditionScore::coin:      return os << "/Coin"; // ou "/C"
+        case ConditionScore::plume:     return os << "/Plume"; // ou "/P"
+        case ConditionScore::encre:     return os << "/Encre"; // ou "/E"
+        case ConditionScore::parchemin: return os << "/Parch"; // ou "/Pa"
+    }
+    return os;
+}
+
+enum class Etat{
+visible,
+cache,
+recouvert};
+
+
+
+class Carte {
+  private: 
+    unsigned int id;
+    bool coin;
+  public: 
+    // constructeur
+    Carte(bool c, unsigned int i) : coin(c), id(i) {};
+    // destructeur
+    virtual ~Carte() = default;
+    // impossibilité de copie
+    Carte(const Carte&) = delete;
+    Carte& operator=(const Carte&) = delete;
+
+    // getteurs
+    unsigned int getId() const {return id;}
+    bool getCoin() const {return coin;}
+    // methode 
+    virtual void afficher(int ligne, std::ostream& f)=0;
+};
+
 
 enum class CodeSchema {// les formes décrites sont du haut vers le bas => score = 2 pour les diagonales, score = 3 pour les L/J
 diagonaleRouge, //trois cartes rouges en diagonale de droite à gauche
@@ -126,8 +196,8 @@ class CarteObjectif : public Carte {
       sequenceRes(cond == Condition::ressource ? res : std::vector<Ressource>()), 
       sequenceObj(cond == Condition::objet ? obj : std::vector<Objet>()), 
       schemaCarte(cond == Condition::schema ? sch : CodeSchema()) {
-      if (c!=false) throw /*Classe Exception => carte objectif ne peut pas avoir de coins*/;
-      if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;
+      if (c!=false) throw ExceptionGrave("Une carte objectif ne peut pas avoir de coins");
+      if (s<1) throw  ExceptionGrave("Une carte objectif doit avoir un score positif et non nul");
       }// on initilise que la sequence de la condition
     // getteurs
     unsigned int getScore() const {return score;}
@@ -138,89 +208,55 @@ class CarteObjectif : public Carte {
   // destructeur
     ~CarteObjectif()=default;
   // methode
-    void afficher() override {
+    void afficher(int ligne, std::ostream& f) override {
+      if (ligne!=-1) throw ExceptionGrave("Une carte objectif ne peut pas être placée");
       switch (TypeCondition) {
         case Condition::objet:
-          std::cout << "Carte Objectif - Score: " << score << ", Condition: Objet, Sequence: ";
+          f << "Carte Objectif - Score: " << score << ", Condition: Objet, Sequence: ";
           for (const auto& obj : sequenceObj) {
-            std::cout << obj << " ";
+            f << obj << " ";
             }
-            std::cout << std::endl;
+            f << std::endl;
         case Condition::ressource:
-          std::cout << "Carte Objectif - Score: " << score << ", Condition: Ressource, Sequence: ";
+          f << "Carte Objectif - Score: " << score << ", Condition: Ressource, Sequence: ";
           for (const auto& res : sequenceRes) {
-            std::cout << res << " ";
+            f << res << " ";
             }
-          std::cout << std::endl;
+          f << std::endl;
           break;
         case Condition::schema:
-          std::cout << "Carte Objectif - Score: " << score << ", Condition: Schema, Code:";
+          f << "Carte Objectif - Score: " << score << ", Condition: Schema, Code:";
           switch (schemaCarte) {
             case CodeSchema::diagonaleRouge:
-              std::cout << " Diagonale Rouge";
+              f << " Diagonale Rouge";
               break;
             case CodeSchema::diagonaleVert:
-              std::cout << " Diagonale Vert";
+              f  << " Diagonale Vert";
               break;
             case CodeSchema::diagonaleBleu:
-              std::cout << " Diagonale Bleu";
+              f << " Diagonale Bleu";
               break;
             case CodeSchema::diagonaleViolet:
-              std::cout << " Diagonale Violet";
+              f << " Diagonale Violet";
               break;
             case CodeSchema::LRougeVert:
-              std::cout << " L Rouge Vert";
+              f << " L Rouge Vert";
               break;
             case CodeSchema::JVertViolet:
-              std::cout << " J Vert Violet";
+              f << " J Vert Violet";
               break;
             case CodeSchema::LInvBleuRouge:
-              std::cout << " L Inverse Bleu Rouge";
+              f << " L Inverse Bleu Rouge";
               break;
             case CodeSchema::JInvVioletBleu:
-              std::cout << " J Inverse Violet Bleu";
+              f << " J Inverse Violet Bleu";
               break;
           }
-          std::cout << std::endl;
+          f << std::endl;
           break;
       }
     }
  };
-
-
-enum class Etat{
-visible,
-cache,
-recouvert};
-
-enum class Symbole {
-insecte,
-animal,
-plante, 
-champignon,
-plume,
-encre,
-parchemin,
-vide};
-
-inline std::ostream& operator<<(std::ostream& os, Symbole s) {
-    switch (s) {
-        case Symbole::insecte: return os << "\033[35mIns\033[0m";
-        case Symbole::animal: return os << "\033[34mAni\033[0m";
-        case Symbole::plante: return os << "\033[32mPla\033[0m";
-        case Symbole::champignon: return os << "\033[31mCha\033[0m";
-        case Symbole::plume: return os << "Plu";
-        case Symbole::encre: return os << "Enc";
-        case Symbole::parchemin: return os << "Par";
-        default:             return os << "   ";
-    }
-}
-
-inline std::string symToStr(Symbole s) {
-    std::ostringstream oss;
-    oss << s;
-    return oss.str();
-}
 
 
 class Coin { 
@@ -234,9 +270,11 @@ class Coin {
   public : 
     // constructeur
     Coin(unsigned int p, Etat e, Symbole s) 
-        : position((p >= 1 && p <= 4) ? p : 1), 
+        : position(p), 
           etat(e), 
-          symbole(s){}
+          symbole(s){
+            if (p < 1 || p > 4) throw ExceptionGrave("Le rang du coin doit être comprise entre 1 et 4");
+          }
     // getteurs 
     unsigned int getPosition() const {return position;}
     Etat getEtat() const {return etat;}
@@ -250,18 +288,6 @@ class Coin {
     } //on remet le coin à son état original => si il a été recouvert durant la partie
 };
 
-enum class TypeCarte {
-ressource,
-dorure,
-depart};
-
-enum class Couleur {
-rouge,
-vert,
-bleu,
-violet,
-gris};
-
 class CarteCoins : public Carte {
   private : 
     TypeCarte type;
@@ -274,12 +300,12 @@ class CarteCoins : public Carte {
     int posy;
   public : 
     // constructeur
-    CarteCoins(bool c=true, unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
+    CarteCoins(unsigned int i, TypeCarte t, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, bool c=true) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
       for (int i = 0; i < 4; i++) {
-            if(i+1!=coinsRecto[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/;
-            if(i+1!=coinsVerso[i]->getPosition()) throw /*Classe Exception => la position du coin dans l'array doit correspondre à son attribut position*/; //=> idem pour le verso
-            if(coinsRecto[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
-            if(coinsVerso[i]==nullptr) throw /*Classe Exception => pas de coins nuls*/;
+            if(i+1!=coinsRecto[i]->getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
+            if(i+1!=coinsVerso[i]->getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
+            if(coinsRecto[i]==nullptr) throw ExceptionGrave("Un coin recto ne peut pas être nul");
+            if(coinsVerso[i]==nullptr) throw ExceptionGrave("Un coin verso ne peut pas être nul");
     }}
     // getteurs
     TypeCarte getType() const {return type;}
@@ -302,131 +328,66 @@ class CarteCoins : public Carte {
     void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw "erreur";};}
       };
   
+
 class CarteRessource : public CarteCoins {
 private : 
   unsigned int score; // toutes les cartes ressource n'ont pas forcément de score, mais si il est à 0, lorsque la carte est placée le score du joueur ne changera pas
 public : 
-  CarteRessource(bool c, unsigned int i, TypeCarte t=TypeCarte::ressource, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s) : CarteCoins(c, i, t, cr, cv, co), score(s) {}
+  CarteRessource(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, bool c=true, TypeCarte t=TypeCarte::ressource) : CarteCoins(i, t, cr, cv, co,c), score(s) {}
   unsigned int getScore() const {return score;}
   // methode 
-  void afficher() override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
+  void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+    if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
+    std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
-      std::array<std::array<std::string, 7>, 5> carte {{
-          {"+", "-", "-", "-", "-", "-", "+"},
-          {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
-          {"|", " "," ", std::to_string(getScore()), " ", " ", "|"},
-          {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
-          }};
+      carte = {{
+          
+          {"[" + symToStr(getCoinsRecto()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1]->getSymbole()) + "]"},
+          {"|", std::to_string(getScore()), "|"},
+          {"[" + symToStr(getCoinsRecto()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3]->getSymbole()) + "]"}
+          }};}
+    else {
+      carte = {{
+          {"[" + symToStr(getCoinsVerso()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1]->getSymbole()) + "]"},
+          {"|", std::to_string(getScore()), "|"},
+          {"[" + symToStr(getCoinsVerso()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3]->getSymbole()) + "]"}
+          }};;}
       switch(getCouleur()) {
         case Couleur::rouge:
-          std::cout << "\033[31m";
+          f << "\033[31m";
           
-          for (const auto& row : carte) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
+          for (const auto& row : carte[ligne]) {
+                  f << row;
               }
-              std::cout << std::endl;
-          }
-          std::cout<<"\033[0m" << std::endl;
+          f<<"\033[0m";
           break;
         case Couleur::vert:
-          std::cout << "\033[32m";
-          for (const auto& row : carte) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
+          f << "\033[32m";
+          for (const auto& row : carte[ligne]) {
+                  f << row;
+
           }
-          std::cout<<"\033[0m" << std::endl;
+          f<<"\033[0m";
           break;
         case Couleur::bleu:
-          std::cout << "\033[34m";
-          for (const auto& row : carte) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
+          f << "\033[34m";
+           for (const auto& row : carte[ligne]) {
+                  f << row;
           }
-          std::cout<<"\033[0m" << std::endl;
+          f<<"\033[0m";
           break;
         case Couleur::violet:
-          std::cout << "\033[35m";
-          for (const auto& row : carte) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
+          f << "\033[35m";
+          for (const auto& cellulle : carte[ligne]) {
+            f << cellulle;
           }
-          std::cout<<"\033[0m" << std::endl;
+          f << "\033[0m";
           break;
           
-      }
-
-  }
-  if(getRecto()==false) {
-      std::array<std::array<std::string, 7>, 5> carteVerso {{
-          {"+", "-", "-", "-", "-", "-", "+"},
-          {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
-          {"|", " ", " ",std::to_string(getScore()), " ", " ", "|"},
-          {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
-          }};
-      switch(getCouleur()) {
-        case Couleur::rouge:
-          std::cout << "\033[31m";
-          
-          for (const auto& row : carteVerso) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
-          }
-          std::cout<<"\033[0m" << std::endl;
-          break;
-        case Couleur::vert:
-          std::cout << "\033[32m";
-          for (const auto& row : carteVerso) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
-          }
-          std::cout<<"\033[0m" << std::endl;
-          break;
-        case Couleur::bleu:
-          std::cout << "\033[34m";
-          for (const auto& row : carteVerso) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
-          }
-          std::cout<<"\033[0m" << std::endl;
-          break;
-        case Couleur::violet:
-          std::cout << "\033[35m";
-          for (const auto& row : carteVerso) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
-          }
-          std::cout<<"\033[0m" << std::endl;
-          break;
-          
-      }
-
-  }
-}
+      }};
 };
 
-enum class ConditionScore{
-rien,
-coin,
-plume,
-encre,
-parchemin};
+
 
 class CarteDorure : public CarteCoins {
 private : 
@@ -435,58 +396,100 @@ private :
   ConditionScore conditionScore;
 public : 
   // constructeur
-  CarteDorure(bool c=true, unsigned int i, TypeCarte t=TypeCarte::dorure, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::unordered_map<Ressource, int> cp, ConditionScore cs) :  CarteCoins(c, i, t, cr, cv, co),
-  conditionPlacement(cp), conditionScore(cs), score(s) {if (s<1) throw  /*Classe Exception => score doit être positif et non nul*/;}
+  CarteDorure(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co, unsigned int s, std::unordered_map<Ressource, int> cp, ConditionScore cs, bool c=true, TypeCarte t=TypeCarte::dorure) :  CarteCoins(i, t, cr, cv, co, c),
+  conditionPlacement(cp), conditionScore(cs), score(s) {if (s<1) throw  ExceptionGrave("Le score doit être positif et non nul");}
   //getteur
   unsigned int getScore() const {return score;}
   std::unordered_map<Ressource, int> getConditionPlacement() const {return conditionPlacement;}
   ConditionScore getConditionScore() const {return conditionScore;}
-}; 
+    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+    if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
+    std::array<std::array<std::string, 3>, 3> carte;
+    if (getRecto()==true) {
+       std::ostringstream centre;
+      
+        if (score > 0) {
+            centre << score << conditionScore;
+        }
+
+        for (const auto& [ressource, quantite] : conditionPlacement) {
+            centre << " " << quantite << ressource;
+        }
+
+      carte = {{
+          
+          {"[" + symToStr(getCoinsRecto()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1]->getSymbole()) + "]"},
+          {"|", centre.str(), "|"},
+          {"[" + symToStr(getCoinsRecto()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3]->getSymbole()) + "]"}
+          }};}
+    else {
+      carte = {{
+          {"[" + symToStr(getCoinsVerso()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1]->getSymbole()) + "]"},
+          {"|", "   ", "|"},
+          {"[" + symToStr(getCoinsVerso()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3]->getSymbole()) + "]"}
+          }};;}
+      switch(getCouleur()) {
+        case Couleur::rouge:
+          f << "\033[31m";
+          
+          for (const auto& row : carte[ligne]) {
+                  f << row;
+              }
+          f<<"\033[0m";
+          break;
+        case Couleur::vert:
+          f << "\033[32m";
+          for (const auto& row : carte[ligne]) {
+                  f << row;
+
+          }
+          f<<"\033[0m";
+          break;
+        case Couleur::bleu:
+          f << "\033[34m";
+           for (const auto& row : carte[ligne]) {
+                  f << row;
+          }
+          f<<"\033[0m";
+          break;
+        case Couleur::violet:
+          f << "\033[35m";
+          for (const auto& cellulle : carte[ligne]) {
+            f << cellulle;
+          }
+          f << "\033[0m";
+          break;
+          
+      }};
+};
 
 
 class CarteDepart : public CarteCoins {
   private : 
     std::vector<Symbole> symbolesCentrauxVerso;
   public : 
-    CarteDepart(bool c=true, unsigned int i, TypeCarte t=TypeCarte::depart, std::array<Coin*,4> cr, std::array<Coin*,4> cv, Couleur co=Couleur::gris, std::vector<Symbole> scv) :  CarteCoins(c, i, t, cr, cv, co), symbolesCentrauxVerso(scv) {}
+    CarteDepart(unsigned int i, std::array<Coin*,4> cr, std::array<Coin*,4> cv, std::vector<Symbole> scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {}
     std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
-    void afficher() override { if (getPlacee()==false) throw /*Classe Exception => la carte n'est pas placée sur le plateau*/;
+    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+      if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
+        std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
-      std::array<std::array<std::string, 7>, 5> carte {{
-          {"+", "-", "-", "-", "-", "-", "+"},
-          {"|", symToStr(getCoinsRecto()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsRecto()[1]->getSymbole()), "|"},
-          {"|", " "," ", " ", " ", " ", "|"},
-          {"|", symToStr(getCoinsRecto()[2]->getSymbole()), " ", " ", " ", symToStr(getCoinsRecto()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
-          }}; 
-          for (const auto& row : carte) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
+       carte  = {{
+          
+          {"[" + symToStr(getCoinsRecto()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1]->getSymbole()) + "]"},
+          {"|", "   ", "|"},
+          {"[" + symToStr(getCoinsRecto()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3]->getSymbole()) + "]"}
+          }};}
+    else {
+      carte = {{
+          {"[" + symToStr(getCoinsVerso()[0]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1]->getSymbole()) + "]"},
+          {"|", " " + symToStr(symbolesCentrauxVerso[0]) +  symToStr(symbolesCentrauxVerso[1])+" ", "|"},
+          {"[" + symToStr(getCoinsVerso()[2]->getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3]->getSymbole()) + "]"}
+          }};;}
+          
+          for (const auto& row : carte[ligne]) {
+                  f << row;
               }
-              std::cout << std::endl;
-         
-      }
-    if(getRecto()==false) {
-      std::array<std::array<std::string, 7>, 5> carteVerso {{
-          {"+", "-", "-", "-", "-", "-", "+"},
-          {"|", symToStr(getCoinsVerso()[0]->getSymbole()), " "," ", " ", symToStr(getCoinsVerso()[1]->getSymbole()), "|"},
-          {"|", " ", symToStr(symbolesCentrauxVerso[0]), " ", symToStr(symbolesCentrauxVerso[1]), " ", "|"},
-          {"|", symToStr(getCoinsVerso()[2]->getSymbole()), " ", symToStr(symbolesCentrauxVerso[2]), " ", symToStr(getCoinsVerso()[3]->getSymbole()), "|"},
-          {"+", "-", "-", "-", "-", "-", "+"}
-          }}; 
-          for (const auto& row : carteVerso) {
-              for (const auto& cellulle : row) {
-                  std::cout << cellulle;
-              }
-              std::cout << std::endl;
-         
-      }
-    }
 
-  }
-}
+  };
 };
-  
-
-
- 

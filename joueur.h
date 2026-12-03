@@ -4,6 +4,7 @@
 #include"Plateau.h"
 #include"cartes.h"
 #include"Pioche.h"
+#include"pion.h"
 
 
 // 
@@ -15,29 +16,23 @@ class Carte;
 class Main;
 class Pioche;
 class CarteObjectif;
+class Pion;
 
-enum Couleur {
-    ROUGE,   // Par défaut = 0
-    VERT,     // Par défaut = 1
-    BLEU,     // Par défaut = 2
-    JAUNE,    // Par défaut = 3 
-    VIOLET    // Par défaut = 4
-};
 
 // ------------------- JOUEUR---------------------
 class Joueur{
     private:
         size_t id;
         std::string nom;
-        Couleur couleur;
         int score;
-        Plateau* plateau; //pointera sur le plateau du joueur
-        Main* main; // pointera sur la main du joueur
+        Plateau* plateau; //pointe sur le plateau du joueur
+        Main* main; // pointe sur la main du joueur
+        Pion* pion; // pointe sur le pion associé
 
     public:
         // Constructeur de Joueur : construit également sa main et son plateau
-        Joueur(size_t id, const std::string& nom, Couleur couleur) : 
-        id(id), nom(nom), couleur(couleur),score(0),plateau(new Plateau()), main(new Main()){}
+        Joueur(size_t id, const std::string& nom, CouleurPion c) : 
+        id(id), nom(nom),score(0),plateau(new Plateau()), main(new Main()),pion(new Pion(c)){} // la couleur est passé en argument pour le pion
 
         //Destructeur de Joueur : plateau et main également
         ~Joueur() {
@@ -51,10 +46,10 @@ class Joueur{
         // Les getteurs
         size_t getId() const { return id; }
         const std::string& getNom() const { return nom; }
-        Couleur getCouleur() const { return couleur; }
         int getScore() const { return score; }
         Main& getMain() const { return *main; }
         Plateau& getPlateau() const { return *plateau; }
+        Pion& getPion() const {return *pion; }
 
         // Les méthodes
         void majScore(int point);

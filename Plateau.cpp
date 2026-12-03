@@ -1,10 +1,91 @@
 #include "Plateau.h"
 #include <algorithm>
+#include <ostream>
+
+void Plateau::afficher(std::ostream& sortie) const {
+    if (!sortie) {
+        throw ExceptionGrave("Le flux de sortie du plateau est invalide");
+    }
+
+    const CarteCoins* premiereCarte = nullptr;
+    int minX = 0;
+    int maxX = 0;
+    int minY = 0;
+    int maxY = 0;
+
+    for (const CarteCoins* carte : cartesActives) {
+        if (carte == nullptr) continue;
+        if (premiereCarte == nullptr) {
+            premiereCarte = carte;
+            minX = maxX = carte->getPosx();
+            minY = maxY = carte->getPosy();
+            continue;
+        }
+        minX = std::min(minX, carte->getPosx());
+        maxX = std::max(maxX, carte->getPosx());
+        minY = std::min(minY, carte->getPosy());
+        maxY = std::max(maxY, carte->getPosy());
+    }
+
+    if (premiereCarte == nullptr) {
+        sortie << "Plateau vide.\n";
+        return;
+    }
+
+    const std::size_t largeur = static_cast<std::size_t>(maxX - minX + 1);
+    const std::size_t hauteur = static_cast<std::size_t>(maxY - minY + 1);
+    std::vector<std::vector<CarteCoins*>> grille(hauteur, std::vector<CarteCoins*>(largeur, nullptr));
+
+    for (CarteCoins* carte : cartesActives) {
+        if (carte == nullptr) continue;
+        const std::size_t colonne = static_cast<std::size_t>(carte->getPosx() - minX);
+        const std::size_t rangee = static_cast<std::size_t>(maxY - carte->getPosy());
+        grille[rangee][colonne] = carte;
+    }
+
+    constexpr std::size_t largeurCase = 12;
+    sortie << "Plateau\n";
+    for (std::size_t rangee = 0; rangee < hauteur; ++rangee) {
+        for (std::size_t colonne = 0; colonne < largeur; ++colonne) {
+            sortie << "+------------";
+        }
+        sortie << "+\n";
+
+        for (std::size_t colonne = 0; colonne < largeur; ++colonne) {
+            const int x = minX + static_cast<int>(colonne);
+            const int y = maxY - static_cast<int>(rangee);
+            std::string etiquette = "(" + std::to_string(x) + "," + std::to_string(y) + ")";
+            if (grille[rangee][colonne] != nullptr) {
+                etiquette += " #" + std::to_string(grille[rangee][colonne]->getId());
+            }
+            if (etiquette.size() > largeurCase) etiquette.resize(largeurCase);
+            sortie << '|' << etiquette << std::string(largeurCase - etiquette.size(), ' ');
+        }
+        sortie << "|\n";
+    }
+    for (std::size_t colonne = 0; colonne < largeur; ++colonne) {
+        sortie << "+------------";
+    }
+    sortie << "+\n";
+
+    for (std::size_t rangee = 0; rangee < hauteur; ++rangee) {
+        for (std::size_t colonne = 0; colonne < largeur; ++colonne) {
+            CarteCoins* carte = grille[rangee][colonne];
+            if (carte == nullptr) continue;
+            sortie << "Carte en (" << carte->getPosx() << ", " << carte->getPosy() << ") :\n";
+            for (int ligne = 0; ligne < 3; ++ligne) {
+                carte->afficher(ligne, sortie);
+                sortie << '\n';
+            }
+        }
+    }
+}
+
 
 // Retrouver une carte par ses coordonnées 
 CarteCoins* Plateau::retrouverCarte(int x, int y) const {
     for (auto* carte : cartesActives) {
-        if (carte->getPosx() == x && carte->getPosy() == y) {
+        if (carte != nullptr && carte->getPosx() == x && carte->getPosy() == y) {
             return carte;
         }
     }
@@ -90,7 +171,9 @@ int Plateau::compterSymboles(Objet o) const {
 
 // Vérifie la condition pour les cartes dorures
 bool Plateau::verifierCondition(CarteDorure* carteDorure) const {
-    if (carteDorure == nullptr) return false;
+    if (carteDorure == nullptr) {
+        throw ExceptionGrave("Impossible de vérifier la condition d'une carte dorure nulle");
+    }
 
     if(!carteDorure->getRecto()){//la condition de la carte dorure est necessaire que quand la carte est recto
         return true;
@@ -108,7 +191,7 @@ bool Plateau::verifierCondition(CarteDorure* carteDorure) const {
 // Poser la carte 
 int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
     if (carte == nullptr) {
-        return -1;
+        throw ExceptionGrave("Impossible de poser une carte nulle");
     }
 
     if (retrouverCarte(x, y) != nullptr) {
@@ -184,7 +267,7 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
 
 int Plateau::calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoinsCouverts) const {
     if (carte == nullptr) {
-        return 0;
+        throw ExceptionGrave("Impossible de calculer le score d'une carte nulle");
     }
 
     // 1. CarteDorure jouée au RECTO
@@ -245,7 +328,7 @@ int Plateau::calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoins
 
 int Plateau::evaluerObjectif(const CarteObjectif* carte) const {
     if (carte == nullptr) {
-        return 0;
+        throw ExceptionGrave("Impossible d'évaluer un objectif nul");
     }
 
     switch (carte->getCondition()) {
@@ -260,6 +343,10 @@ int Plateau::evaluerObjectif(const CarteObjectif* carte) const {
 }
 
 int Plateau::evaluerObjectifSymboles(const CarteObjectif* carte) const {
+    if (carte == nullptr) {
+        throw ExceptionGrave("Impossible d'évaluer les symboles d'un objectif nul");
+    }
+
     const auto evaluerCondition = [this, score = static_cast<int>(carte->getScore())](const auto& exigences, const auto& elements) {
         if (exigences.empty()) {
             return 0;
@@ -296,9 +383,13 @@ int Plateau::evaluerObjectifSymboles(const CarteObjectif* carte) const {
 }
 
 int Plateau::evaluerObjectifSchema(const CarteObjectif* carte) const {
+    if (carte == nullptr) {
+        throw ExceptionGrave("Impossible d'évaluer le schéma d'un objectif nul");
+    }
+
     const DefinitionSchema* definition = obtenirDefinitionSchema(carte->getSchema());
     if (definition == nullptr) {
-        return 0;
+        throw ExceptionGrave("Le code de schéma de l'objectif est invalide");
     }
 
     int occurrences = 0;
