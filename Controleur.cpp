@@ -301,63 +301,51 @@ bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
 
 bool Controleur::jouerTour(unsigned int indexJoueur) {
     Joueur& joueurActuel = jeu->getJoueur(indexJoueur);
-    afficherMenuTour(joueurActuel);
 
     bool cartePosee = false;
     while (!cartePosee) {
-        Main& mainJoueur = joueurActuel.getMain();
-        std::cout << "Cartes en main :" << std::endl;
-        for (int k = 0; k < mainJoueur.getNbCarte(); ++k) {
-            Carte* c = mainJoueur.getCarteMain()[k];
-            if (c == nullptr) {
-                std::cout << "  [" << k << "] Vide" << std::endl;
-                continue;
-            }
-            std::cout << "  [" << k << "] Carte #" << c->getId();
-            if (const auto* cc = dynamic_cast<const CarteCoins*>(c)) {
-                std::cout << (cc->getRecto() ? " (Recto)" : " (Verso)");
-            }
-            std::cout << std::endl;
-        }
+        afficherMenuTour(joueurActuel);
+        int choix = lireEntierBorne("Votre choix : ", 1, 5);
 
-        int maxIdx = mainJoueur.getNbCarte() - 1;
-        int indexMain = lireEntier("Choisir l'index de la carte dans la main (0 à " + std::to_string(maxIdx) + ") : ");
-
-        int x = 0, y = 0;
-        lireDeuxEntiers("Entrer les coordonnées (x y) : ", x, y);
-
-        int faceChoice = lireEntier("Face (1 = Recto, 0 = Verso) : ");
-
-        try {
-            cartePosee = actionPoserCarte(indexJoueur, indexMain, x, y, (faceChoice == 1));
-        }
-        catch (const ExceptionRetry& e) {
-            std::cout << e.getMessage() << std::endl;
+        switch (choix) {
+            case 1:
+                afficherPlateau(joueurActuel);
+                break;
+            case 2:
+                afficherMain(joueurActuel);
+                break;
+            case 3:
+                afficherEtatGlobal();
+                break;
+            case 4:
+                actionConsulterPlateauAdverse();
+                break;
+            case 5:
+                cartePosee = demanderEtPoserCarte(indexJoueur);
+                break;
         }
     }
 
+    // Une fois la carte posée, le joueur pioche si au moins une pioche n'est pas vide
     if (!jeu->ressourcesVides() || !jeu->doruresVides()) {
         bool piocheReussie = false;
         while (!piocheReussie) {
-            int choixPioche = lireEntier("Piocher une carte : 1 = Pioche Ressource, 2 = Pioche Dorure : ");
-            try {
-                piocheReussie = actionPiocher(indexJoueur, choixPioche);
-            }
-            catch (const ExceptionRetry& e) {
-                std::cout << e.getMessage() << std::endl;
-            }
+            piocheReussie = demanderEtPiocher(indexJoueur);
         }
     }
 
     return true;
 }
-
 void Controleur::lancerBoucleDeJeu() {
     try {
         initialiserPartie();
 
         while (!jeu->estTerminee()) {
-            jouerTour(jeu->getIndexJoueurCourant());
+            bool continuer = jouerTour(jeu->getIndexJoueurCourant());
+            if (!continuer) {
+                std::cout << "\nPartie interrompue par le joueur." << std::endl;
+                return;
+            }
 
             if (!jeu->estTerminee()) {
                 jeu->changerJoueurCourant();
