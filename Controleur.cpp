@@ -83,8 +83,11 @@ void Controleur::initialiserPartie() {
                 }
             }
         }
-        catch (const std::exception& e) {
-            throw ExceptionGrave(std::string("Erreur lors de la distribution initiale : ") + e.what());
+        catch (const ExceptionGrave&) {
+            throw;
+        }
+        catch (const Exception& e) {
+            throw ExceptionGrave("Erreur lors de la distribution initiale : " + e.getMessage());
         }
     }
 
@@ -96,16 +99,14 @@ bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, 
     Main& mainJoueur = joueur.getMain();
 
     if (indexCarteMain < 0 || indexCarteMain >= mainJoueur.getNbCarte()) {
-        std::cout << "Indice de carte invalide." << std::endl;
-        return false;
+        throw ExceptionRetry("Indice de carte invalide.");
     }
 
     Carte* carte = mainJoueur.getCarteMain()[indexCarteMain];
     CarteCoins* carteCoins = dynamic_cast<CarteCoins*>(carte);
 
     if (!carteCoins) {
-        std::cout << "Cette carte ne peut pas être posée sur le plateau." << std::endl;
-        return false;
+        throw ExceptionRetry("Cette carte ne peut pas être posée sur le plateau.");
     }
 
     if (carteCoins->getRecto() != recto) {
@@ -114,19 +115,18 @@ bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, 
 
     int pointsGagnes = joueur.getPlateau().poserCarte(carteCoins, x, y);
 
-    if (pointsGagnes >= 0) {
-        mainJoueur.retirer_carte_main(indexCarteMain);
-        jeu->attribuerPoints(indexJoueur, pointsGagnes);
-
-        std::cout << "Carte posée en (" << x << ", " << y << ") [+" << pointsGagnes << " pts]." << std::endl;
-        if (jeu->estDernierTour() || jeu->getPisteScore().estFinDePartie()) {
-            std::cout << "(!) Le seuil de 20 points est atteint : c'est le dernier tour de table !" << std::endl;
-        }
-        return true;
+    if (pointsGagnes < 0) {
+        throw ExceptionRetry("Placement impossible à ces coordonnées (vérifiez les coins visibles ou les conditions).");
     }
 
-    std::cout << "Placement impossible à ces coordonnées (vérifiez les coins visibles ou les conditions)." << std::endl;
-    return false;
+    mainJoueur.retirer_carte_main(indexCarteMain);
+    jeu->attribuerPoints(indexJoueur, pointsGagnes);
+
+    std::cout << "Carte posée en (" << x << ", " << y << ") [+" << pointsGagnes << " pts]." << std::endl;
+    if (jeu->estDernierTour() || jeu->getPisteScore().estFinDePartie()) {
+        std::cout << "(!) Le seuil de 20 points est atteint : c'est le dernier tour de table !" << std::endl;
+    }
+    return true;
 }
 
 bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
@@ -140,22 +140,23 @@ bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
         nouvelleCarte = jeu->piocherDorure();
     }
     else {
-        std::cout << "Choix de pioche invalide ou pioche vide." << std::endl;
-        return false;
+        throw ExceptionRetry("Choix de pioche invalide ou pioche vide.");
     }
 
-    if (nouvelleCarte != nullptr) {
-        try {
-            joueur.getMain().ajouter_carte_main(nouvelleCarte);
-            return true;
-        }
-        catch (const std::exception& e) {
-            std::cout << "Impossible d'ajouter la carte à la main : " << e.what() << std::endl;
-            return false;
-        }
+    if (nouvelleCarte == nullptr) {
+        throw ExceptionGrave("La pioche a retourné une carte nulle alors qu'elle n'était pas vide.");
     }
 
-    return false;
+    try {
+        joueur.getMain().ajouter_carte_main(nouvelleCarte);
+        return true;
+    }
+    catch (const ExceptionRetry&) {
+        throw;
+    }
+    catch (const Exception& e) {
+        throw ExceptionRetry("Impossible d'ajouter la carte à la main : " + e.getMessage());
+    }
 }
 
 bool Controleur::jouerTour(unsigned int indexJoueur) {
@@ -187,14 +188,24 @@ bool Controleur::jouerTour(unsigned int indexJoueur) {
 
         int faceChoice = lireEntier("Face (1 = Recto, 0 = Verso) : ");
 
-        cartePosee = actionPoserCarte(indexJoueur, indexMain, x, y, (faceChoice == 1));
+        try {
+            cartePosee = actionPoserCarte(indexJoueur, indexMain, x, y, (faceChoice == 1));
+        }
+        catch (const ExceptionRetry& e) {
+            std::cout << e.getMessage() << std::endl;
+        }
     }
 
     if (!jeu->ressourcesVides() || !jeu->doruresVides()) {
         bool piocheReussie = false;
         while (!piocheReussie) {
             int choixPioche = lireEntier("Piocher une carte : 1 = Pioche Ressource, 2 = Pioche Dorure : ");
-            piocheReussie = actionPiocher(indexJoueur, choixPioche);
+            try {
+                piocheReussie = actionPiocher(indexJoueur, choixPioche);
+            }
+            catch (const ExceptionRetry& e) {
+                std::cout << e.getMessage() << std::endl;
+            }
         }
     }
 
@@ -202,20 +213,26 @@ bool Controleur::jouerTour(unsigned int indexJoueur) {
 }
 
 void Controleur::lancerBoucleDeJeu() {
-    initialiserPartie();
+    try {
+        initialiserPartie();
 
-    while (!jeu->estTerminee()) {
-        jouerTour(jeu->getIndexJoueurCourant());
+        while (!jeu->estTerminee()) {
+            jouerTour(jeu->getIndexJoueurCourant());
 
-        if (!jeu->estTerminee()) {
-            jeu->changerJoueurCourant();
+            if (!jeu->estTerminee()) {
+                jeu->changerJoueurCourant();
+            }
         }
-    }
 
-    std::cout << "\n========================================" << std::endl;
-    std::cout << "FIN DE LA PARTIE ! CALCUL DES SCORES..." << std::endl;
-    calculerScoresFinaux();
-    afficherGagnant();
+        std::cout << "\n========================================" << std::endl;
+        std::cout << "FIN DE LA PARTIE ! CALCUL DES SCORES..." << std::endl;
+        calculerScoresFinaux();
+        afficherGagnant();
+    }
+    catch (const ExceptionGrave& e) {
+        std::cerr << e.getMessage() << std::endl;
+        throw;
+    }
 }
 
 void Controleur::calculerScoresFinaux() const {
