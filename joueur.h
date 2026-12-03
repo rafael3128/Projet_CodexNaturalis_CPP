@@ -1,4 +1,5 @@
 #pragma once
+#include <iostream>
 #include<string>
 #include <stdexcept>
 #include"Plateau.h"
@@ -38,6 +39,7 @@ class Joueur{
         ~Joueur() {
         delete plateau;
         delete main;
+        delete pion;
     }
         // Interdiction de la copie et affectation
         Joueur(const Joueur&) = delete;
@@ -93,4 +95,7 @@ class Main{
 
         void ajouter_carte_objectif_commun(CarteObjectif *c);
         void ajouter_carte_objectif_secret(CarteObjectif *c);
+
+        //affichage
+        void afficher(std::ostream& sortie = std::cout) const;
 };
