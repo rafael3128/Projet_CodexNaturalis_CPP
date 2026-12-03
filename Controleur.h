@@ -38,18 +38,10 @@ public:
 	void lancerBoucleDeJeu();
 
 	//Actions d'un tour
-
-    Controleur(const Controleur&) = delete;
-    Controleur& operator=(const Controleur&) = delete;
-
-	// affichage
-	void Controleur::afficherMain(const Joueur& joueur) const;
-
-	//Fin de partie
-
-	void calculerScoresFinaux();
-	void afficherGagnant();
-
+	bool jouerTour(unsigned int indexJoueur);
+	bool actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, int x, int y, bool recto);
+	bool actionPiocher(unsigned int indexJoueur, int choixPioche);
+   
     // Fin de partie
     void calculerScoresFinaux() const;
     void afficherGagnant() const;

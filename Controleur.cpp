@@ -27,7 +27,7 @@ namespace {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         }
     }
-}
+
 
     int lireEntierBorne(const std::string& message, int min, int max) {
         while (true) {
@@ -84,7 +84,7 @@ void Controleur::afficherEtatGlobal() const {
     std::cout << "\n================ ETAT DE LA PARTIE ================\n";
 
     // 1. Piste de score (méthode déjà définie dans PisteScore.h)
-    pisteScore.afficher(std::cout);
+    jeu->getPisteScore().afficher(std::cout);
 
     // 2. Liste des joueurs avec score, couleur de pion et taille de main
     const Joueur& courant = jeu->getJoueurCourant();
@@ -105,7 +105,7 @@ void Controleur::afficherEtatGlobal() const {
     std::cout << "  - Dorure    : " << (jeu->doruresVides() ? "VIDE" : "Disponible") << "\n";
 
     // 4. Alerte de dernier tour
-    if (jeu->estDernierTour() || pisteScore.estFinDePartie()) {
+    if (jeu->estDernierTour() || jeu->getPisteScore().estFinDePartie()) {
         std::cout << "\n(!) DERNIER TOUR EN COURS (!)\n";
     }
 
@@ -132,7 +132,6 @@ void Controleur::initialiserPartie() {
 
     for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
         Joueur& j = jeu->getJoueur(i);
-        pisteScore.ajouterPion(&j.getPion());
 
         try {
             if (!jeu->ressourcesVides()) {
@@ -184,13 +183,9 @@ bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, 
 
     int pointsGagnes = joueur.getPlateau().poserCarte(carteCoins, x, y);
 
-    if (pointsGagnes >= 0) {
-        mainJoueur.retirer_carte_main(indexCarteMain);
-        joueur.majScore(pointsGagnes);
-
-        if (pointsGagnes > 0) {
-            pisteScore.ajouterPoints(&joueur.getPion(), pointsGagnes);
-        }
+    if (pointsGagnes < 0) {
+        throw ExceptionRetry("Placement impossible à ces coordonnées.");
+    }
 
     mainJoueur.retirer_carte_main(indexCarteMain);
     jeu->attribuerPoints(indexJoueur, pointsGagnes);
@@ -234,7 +229,7 @@ bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
 
 bool Controleur::jouerTour(unsigned int indexJoueur) {
     Joueur& joueurActuel = jeu->getJoueur(indexJoueur);
-    afficherEtatTour(joueurActuel);
+    afficherMenuTour(joueurActuel);
 
     bool cartePosee = false;
     while (!cartePosee) {
