@@ -12,17 +12,8 @@ private:
     int position; // Position sur la piste de score (0 à 29)
 
 public:
-    Pion(CouleurPion c) : couleur(c), position(0) {
-        switch (c) {
-            case CouleurPion::Rouge:
-            case CouleurPion::Bleu:
-            case CouleurPion::Vert:
-            case CouleurPion::Violet:
-                break;
-            default:
-                throw ExceptionGrave("La couleur du pion est invalide");
-        }
-    }
+    Pion(CouleurPion c) : couleur(c), position(0) {}
+    ~Pion() = default;
 
     CouleurPion getCouleur() const { return couleur; }
     int getPosition() const { return position; }
