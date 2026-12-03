@@ -14,12 +14,10 @@ private:
     void afficherMain(const Joueur& joueur) const;
     void afficherMenuTour(const Joueur& joueur) const;
 
-    // Interactions utilisateur (saisie -> appel aux actions)
-    bool demanderEtPoserCarte(Joueur& joueur);
-    bool demanderEtPiocher(Joueur& joueur);
+   	// Interactions utilisateur (saisie -> appel aux actions)
+    bool demanderEtPoserCarte(unsigned int indexJoueur);
+    bool demanderEtPiocher(unsigned int indexJoueur);
     void actionConsulterPlateauAdverse() const;
-
-
 
 
 public:
