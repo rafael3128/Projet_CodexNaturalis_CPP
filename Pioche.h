@@ -1,8 +1,8 @@
 #pragma once
 #include "cartes.h"
+#include "exception.h"
 #include <random>
 #include <algorithm>
-#include <stdexcept>
 
 enum class TypePioche {
     RESSOURCES,
@@ -19,23 +19,28 @@ private:
 public:
     Pioche(unsigned int tailleMax, TypePioche t)
         : cartes(nullptr), capacite(tailleMax), nbCartes(0), type(t) {
-        if (capacite > 0) {
-            cartes = new Carte * [capacite];
-            for (unsigned int i = 0; i < capacite; ++i) {
-                cartes[i] = nullptr;
-            }
+        if (capacite == 0) {
+            throw ExceptionGrave("La capacité d'une pioche doit être strictement positive");
+        }
+        cartes = new Carte * [capacite];
+        for (unsigned int i = 0; i < capacite; ++i) {
+            cartes[i] = nullptr;
         }
     }
 
     ~Pioche() {
         delete[] cartes;
+        cartes = nullptr;
     }
 
     Pioche(const Pioche&) = delete;
     Pioche& operator=(const Pioche&) = delete;
 
     bool ajouterCarte(Carte* carte) {
-        if (carte == nullptr || nbCartes >= capacite) {
+        if (carte == nullptr) {
+            throw ExceptionGrave("Impossible d'ajouter une carte nulle dans la pioche");
+        }
+        if (nbCartes >= capacite) {
             return false;
         }
         cartes[nbCartes++] = carte;
@@ -59,14 +64,18 @@ public:
         return nbCartes;
     }
 
+    unsigned int getCapacite() const {
+        return capacite;
+    }
+
+    TypePioche getType() const {
+        return type;
+    }
+
     void melanger() {
         if (nbCartes <= 1) return;
         std::random_device rd;
         std::mt19937 gen(rd());
         std::shuffle(cartes, cartes + nbCartes, gen);
-    }
-
-    TypePioche getType() const {
-        return type;
     }
 };

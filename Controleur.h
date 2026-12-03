@@ -1,13 +1,24 @@
 #pragma once
-#include "PisteScore.h"
 #include "Jeu.h"
 #include <iostream>
-#include <vector>
+#include <string>
 
 class Controleur {
 private:
-	Jeu* jeu; 
-	PisteScore pisteScore;
+    Jeu* jeu;
+
+	// méthodes privés
+	// Affichages console
+    void afficherEtatGlobal() const;
+    void afficherPlateau(const Joueur& joueur) const;
+    void afficherMain(const Joueur& joueur) const;
+    void afficherMenuTour(const Joueur& joueur) const;
+
+   	// Interactions utilisateur (saisie -> appel aux actions)
+    bool demanderEtPoserCarte(unsigned int indexJoueur);
+    bool demanderEtPiocher(unsigned int indexJoueur);
+    void actionConsulterPlateauAdverse() const;
+
 
 public:
 	Controleur(Jeu* j) : jeu(j) {}
@@ -21,18 +32,15 @@ public:
 
 	//Methodes de déroulement du jeu
 
-	void initialiserPartir();
+	void initialiserPartie();
 	void lancerBoucleDeJeu();
 
 	//Actions d'un tour
-
-	bool jouerTour(Joueur& joueurActuel);
-	bool actionPoserCarte(Joueur& joueur, int indexCarteMain, int x, int y, bool recto);
-	bool actionPiocher(Joueur& joueur, int choixPioche);
-
-	//Fin de partie
-
-	void calculerScoreFinaux();
-	void afficherGagnant();
-
- };
+	bool jouerTour(unsigned int indexJoueur);
+	bool actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, int x, int y, bool recto);
+	bool actionPiocher(unsigned int indexJoueur, int choixPioche);
+   
+    // Fin de partie
+    void calculerScoresFinaux() const;
+    void afficherGagnant() const;
+};

@@ -1,3 +1,6 @@
+#ifndef EXCEPTION_H
+#define EXCEPTION_H
+
 #include <iostream>
 #include <string>
 
@@ -22,3 +25,5 @@ class ExceptionRetry : public Exception {// Exception qui permet de réessayer (
     ExceptionRetry(const std::string& msg) : Exception(msg) {}
     const std::string& getMessage() const override { return "Exception, veuillez réessayer : " + Exception::getMessage(); }
 };
+
+#endif

@@ -1,5 +1,6 @@
 #include "Controleur.h"
 #include <limits>
+#include <cctype>
 
 namespace {
     int lireEntier(const std::string& message) {
@@ -28,20 +29,175 @@ namespace {
     }
 
 
-CouleurPion convertirCouleurVersPion(Couleur c) {
-    switch (c) {
-        case ROUGE:  return CouleurPion::Rouge;
-        case VERT:   return CouleurPion::Vert;
-        case BLEU:   return CouleurPion::Bleu;
-        case VIOLET: return CouleurPion::Violet;
-        default:     return CouleurPion::Rouge;
+    int lireEntierBorne(const std::string& message, int min, int max) {
+        while (true) {
+            int valeur = lireEntier(message);
+            if (valeur >= min && valeur <= max) {
+                return valeur;
+            }
+            std::cout << "Valeur hors limites. Veuillez saisir un entier entre "
+                      << min << " et " << max << "." << std::endl;
+        }
     }
+
+    // pour savoir si on la veut recto ou verso
+    bool lireFaceRecto(const std::string& message) {
+        int choix = lireEntierBorne(message + " (1 = Recto, 0 = Verso) : ", 0, 1);
+        return choix == 1;
+    }
+
+    // Valider ou Invalider
+    bool lireConfirmation(const std::string& message) {
+        std::string reponse;
+        while (true) {
+            std::cout << message << " (o/n) : ";
+            if (std::cin >> reponse) {
+                char c = static_cast<char>(std::tolower(static_cast<unsigned char>(reponse[0])));
+                if (c == 'o') return true;
+                if (c == 'n') return false;
+            } else {
+                std::cin.clear();
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            }
+            std::cout << "Réponse invalide. Veuillez saisir 'o' (oui) ou 'n' (non)." << std::endl;
+        }
+    }   
+
+
+
 }
+void Controleur::afficherMain(const Joueur& joueur) const {
+    std::cout << "\n=== MAIN DE " << joueur.getNom() << " ===\n";
+    joueur.getMain().afficher(std::cout);
+    std::cout << "===================================\n";
 }
 
-void Controleur::initialiserPartie() {
+void Controleur::afficherPlateau(const Joueur& joueur) const {
+    std::cout << "\n=== PLATEAU DE " << joueur.getNom() << " ===\n";
+    joueur.getPlateau().afficher(std::cout);
+    std::cout << "===================================\n";
+}
+
+void Controleur::afficherEtatGlobal() const {
     if (jeu == nullptr) return;
 
+    std::cout << "\n================ ETAT DE LA PARTIE ================\n";
+
+    // 1. Piste de score (méthode déjà définie dans PisteScore.h)
+    jeu->getPisteScore().afficher(std::cout);
+
+    // 2. Liste des joueurs avec score, couleur de pion et taille de main
+    const Joueur& courant = jeu->getJoueurCourant();
+    std::cout << "\nJoueurs :\n";
+    for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
+        const Joueur& j = jeu->getJoueur(i);
+        bool estCourant = (&j == &courant);
+        std::cout << (estCourant ? " -> " : "    ")
+                  << j.getNom()
+                  << " [" << j.getPion().getCouleurString() << "]"
+                  << " | Score : " << j.getScore() << " pts"
+                  << " | Main : " << j.getMain().getNbCarte() << " carte(s)\n";
+    }
+
+    // 3. État des pioches
+    std::cout << "\nPioches :\n";
+    std::cout << "  - Ressource : " << (jeu->ressourcesVides() ? "VIDE" : "Disponible") << "\n";
+    std::cout << "  - Dorure    : " << (jeu->doruresVides() ? "VIDE" : "Disponible") << "\n";
+
+    // 4. Alerte de dernier tour
+    if (jeu->estDernierTour() || jeu->getPisteScore().estFinDePartie()) {
+        std::cout << "\n(!) DERNIER TOUR EN COURS (!)\n";
+    }
+
+    std::cout << "===================================================\n";
+}
+
+
+void Controleur::afficherMenuTour(const Joueur& joueur) const {
+    std::cout << "\n--- Tour de " << joueur.getNom()
+              << " (" << joueur.getScore() << " pts) ---\n"
+              << "  1. Afficher mon plateau\n"
+              << "  2. Afficher ma main et mes objectifs\n"
+              << "  3. Afficher l'état global (piste de score & pioches)\n"
+              << "  4. Consulter le plateau d'un autre joueur\n"
+              << "  5. Poser une carte\n";
+}
+
+void Controleur::actionConsulterPlateauAdverse() const {
+    if (jeu == nullptr || jeu->getNbJoueurs() == 0) return;
+
+    std::cout << "\nChoisissez le joueur dont vous voulez voir le plateau :\n";
+    for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
+        const Joueur& j = jeu->getJoueur(i);
+        std::cout << "  [" << i << "] " << j.getNom()
+                  << " (" << j.getScore() << " pts)\n";
+    }
+
+    int indexChoisi = lireEntierBorne(
+        "Numéro du joueur : ",
+        0,
+        static_cast<int>(jeu->getNbJoueurs()) - 1
+    );
+
+    afficherPlateau(jeu->getJoueur(static_cast<unsigned int>(indexChoisi)));
+}
+
+bool Controleur::demanderEtPoserCarte(unsigned int indexJoueur) {
+    Joueur& joueur = jeu->getJoueur(indexJoueur);
+    const Main& mainJoueur = joueur.getMain();
+
+    if (mainJoueur.getNbCarte() == 0) {
+        std::cout << "Vous n'avez aucune carte en main à poser.\n";
+        return false;
+    }
+
+    afficherMain(joueur);
+
+    int maxIdx = mainJoueur.getNbCarte() - 1;
+    int indexMain = lireEntierBorne(
+        "Choisir l'index de la carte dans la main (0 à " + std::to_string(maxIdx) + ") : ",
+        0,
+        maxIdx
+    );
+
+    int x = 0, y = 0;
+    lireDeuxEntiers("Entrer les coordonnées (x y) : ", x, y);
+
+    bool recto = lireFaceRecto("Choisissez la face de la carte");
+
+    try {
+        return actionPoserCarte(indexJoueur, indexMain, x, y, recto);
+    }
+    catch (const ExceptionRetry& e) {
+        std::cout << e.getMessage() << std::endl;
+        return false;
+    }
+}
+
+bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
+    if (jeu->ressourcesVides() && jeu->doruresVides()) {
+        std::cout << "Les deux pioches sont vides, vous ne piochez pas.\n";
+        return true;
+    }
+
+    std::cout << "\n--- Phase de pioche ---\n";
+    std::cout << "  1. Pioche Ressource (" << (jeu->ressourcesVides() ? "VIDE" : "Disponible") << ")\n";
+    std::cout << "  2. Pioche Dorure    (" << (jeu->doruresVides() ? "VIDE" : "Disponible") << ")\n";
+
+    int choixPioche = lireEntierBorne("Votre choix de pioche (1 ou 2) : ", 1, 2);
+
+    try {
+        return actionPiocher(indexJoueur, choixPioche);
+    }
+    catch (const ExceptionRetry& e) {
+        std::cout << e.getMessage() << std::endl;
+        return false;
+    }
+}
+
+
+void Controleur::initialiserPartie() {
+    std::cout << "Lancement de la partie..." << std::endl;
     std::cout << "=== INITIALISATION DE CODEX NATURALIS ===" << std::endl;
 
     jeu->melangerPioches();
@@ -59,65 +215,62 @@ void Controleur::initialiserPartie() {
             if (!jeu->doruresVides()) {
                 j.getMain().ajouter_carte_main(jeu->piocherDorure());
             }
+
+            if (jeu->getNbObjectifsCommuns() > 0) {
+                CarteObjectif* objCommun = jeu->getObjectifCommun(0);
+                if (objCommun != nullptr) {
+                    j.getMain().ajouter_carte_objectif_commun(objCommun);
+                }
+            }
         }
-        catch (const std::exception& e) {
-            std::cerr << "Erreur lors de la distribution initiale : " << e.what() << std::endl;
+        catch (const ExceptionGrave&) {
+            throw;
+        }
+        catch (const Exception& e) {
+            throw ExceptionGrave("Erreur lors de la distribution initiale : " + e.getMessage());
         }
     }
 
     std::cout << "La partie est prête à démarrer !\n" << std::endl;
 }
 
-bool Controleur::actionPoserCarte(Joueur& joueur, int indexCarteMain, int x, int y, bool recto) {
-    if (jeu == nullptr) return false;
-
+bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, int x, int y, bool recto) {
+    Joueur& joueur = jeu->getJoueur(indexJoueur);
     Main& mainJoueur = joueur.getMain();
 
     if (indexCarteMain < 0 || indexCarteMain >= mainJoueur.getNbCarte()) {
-        std::cout << "Indice de carte invalide." << std::endl;
-        return false;
+        throw ExceptionRetry("Indice de carte invalide.");
     }
 
     Carte* carte = mainJoueur.getCarteMain()[indexCarteMain];
     CarteCoins* carteCoins = dynamic_cast<CarteCoins*>(carte);
 
     if (!carteCoins) {
-        std::cout << "Cette carte ne peut pas être posée sur le plateau." << std::endl;
-        return false;
+        throw ExceptionRetry("Cette carte ne peut pas être posée sur le plateau.");
     }
 
     if (carteCoins->getRecto() != recto) {
         carteCoins->Retourner();
     }
 
-    // poserCarte renvoie >= 0 si la pose est valide (nombre de points gagnés), -1 sinon
     int pointsGagnes = joueur.getPlateau().poserCarte(carteCoins, x, y);
 
-    if (pointsGagnes >= 0) {
-        mainJoueur.retirer_carte_main(indexCarteMain);
-        joueur.majScore(pointsGagnes);
-
-        if (pointsGagnes > 0) {
-            Pion* pionJoueur = pisteScore.retrouverPion(convertirCouleurVersPion(joueur.getCouleur()));
-            pisteScore.ajouterPoints(pionJoueur, pointsGagnes);
-        }
-
-        jeu->verifierDeclenchementFin();
-
-        std::cout << "Carte posée en (" << x << ", " << y << ") [+" << pointsGagnes << " pts]." << std::endl;
-        if (jeu->estDernierTour() || pisteScore.estFinDePartie()) {
-            std::cout << "(!) Le seuil de 20 points est atteint : c'est le dernier tour de table !" << std::endl;
-        }
-        return true;
+    if (pointsGagnes < 0) {
+        throw ExceptionRetry("Placement impossible à ces coordonnées.");
     }
 
-    std::cout << "Placement impossible à ces coordonnées." << std::endl;
-    return false;
+    mainJoueur.retirer_carte_main(indexCarteMain);
+    jeu->attribuerPoints(indexJoueur, pointsGagnes);
+
+    std::cout << "Carte posée en (" << x << ", " << y << ") [+" << pointsGagnes << " pts]." << std::endl;
+    if (jeu->estDernierTour() || jeu->getPisteScore().estFinDePartie()) {
+        std::cout << "(!) Le seuil de 20 points est atteint : c'est le dernier tour de table !" << std::endl;
+    }
+    return true;
 }
 
-bool Controleur::actionPiocher(Joueur& joueur, int choixPioche) {
-    if (jeu == nullptr) return false;
-
+bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
+    Joueur& joueur = jeu->getJoueur(indexJoueur);
     Carte* nouvelleCarte = nullptr;
 
     if (choixPioche == 1 && !jeu->ressourcesVides()) {
@@ -127,94 +280,98 @@ bool Controleur::actionPiocher(Joueur& joueur, int choixPioche) {
         nouvelleCarte = jeu->piocherDorure();
     }
     else {
-        std::cout << "Choix de pioche invalide ou pioche vide." << std::endl;
-        return false;
+        throw ExceptionRetry("Choix de pioche invalide ou pioche vide.");
     }
 
-    if (nouvelleCarte != nullptr) {
+    if (nouvelleCarte == nullptr) {
+        throw ExceptionGrave("La pioche a retourné une carte nulle alors qu'elle n'était pas vide.");
+    }
+
+    try {
         joueur.getMain().ajouter_carte_main(nouvelleCarte);
         return true;
     }
-
-    return false;
+    catch (const ExceptionRetry&) {
+        throw;
+    }
+    catch (const Exception& e) {
+        throw ExceptionRetry("Impossible d'ajouter la carte à la main : " + e.getMessage());
+    }
 }
 
-bool Controleur::jouerTour(Joueur& joueurActuel) {
-    std::cout << "\n----------------------------------------" << std::endl;
-    std::cout << "Tour de : " << joueurActuel.getNom()
-        << " (Score : " << joueurActuel.getScore() << " pts)" << std::endl;
+bool Controleur::jouerTour(unsigned int indexJoueur) {
+    Joueur& joueurActuel = jeu->getJoueur(indexJoueur);
 
     bool cartePosee = false;
     while (!cartePosee) {
-        Main& mainJoueur = joueurActuel.getMain();
-        std::cout << "Cartes en main :" << std::endl;
-        for (int k = 0; k < mainJoueur.getNbCarte(); ++k) {
-            Carte* c = mainJoueur.getCarteMain()[k];
-            if (c == nullptr) {
-                std::cout << "  [" << k << "] Vide" << std::endl;
-                continue;
-            }
-            std::cout << "  [" << k << "] Carte #" << c->getId();
-            if (const auto* cc = dynamic_cast<const CarteCoins*>(c)) {
-                std::cout << (cc->getRecto() ? " (Recto)" : " (Verso)");
-            }
-            std::cout << std::endl;
+        afficherMenuTour(joueurActuel);
+        int choix = lireEntierBorne("Votre choix : ", 1, 5);
+
+        switch (choix) {
+            case 1:
+                afficherPlateau(joueurActuel);
+                break;
+            case 2:
+                afficherMain(joueurActuel);
+                break;
+            case 3:
+                afficherEtatGlobal();
+                break;
+            case 4:
+                actionConsulterPlateauAdverse();
+                break;
+            case 5:
+                cartePosee = demanderEtPoserCarte(indexJoueur);
+                break;
         }
-
-        int maxIdx = mainJoueur.getNbCarte() - 1;
-        int indexMain = lireEntier("Choisir l'index de la carte dans la main (0 à " + std::to_string(maxIdx) + ") : ");
-
-        int x = 0, y = 0;
-        lireDeuxEntiers("Entrer les coordonnées (x y) : ", x, y);
-
-        int faceChoice = lireEntier("Face (1 = Recto, 0 = Verso) : ");
-
-        cartePosee = actionPoserCarte(joueurActuel, indexMain, x, y, (faceChoice == 1));
     }
 
-    // Si les deux pioches sont vides, on ne force pas un tirage impossible
+    // Une fois la carte posée, le joueur pioche si au moins une pioche n'est pas vide
     if (!jeu->ressourcesVides() || !jeu->doruresVides()) {
         bool piocheReussie = false;
         while (!piocheReussie) {
-            int choixPioche = lireEntier("Piocher une carte : 1 = Pioche Ressource, 2 = Pioche Dorure : ");
-            piocheReussie = actionPiocher(joueurActuel, choixPioche);
+            piocheReussie = demanderEtPiocher(indexJoueur);
         }
     }
 
     return true;
 }
-
 void Controleur::lancerBoucleDeJeu() {
-    if (jeu == nullptr) return;
+    try {
+        initialiserPartie();
 
-    initialiserPartie();
+        while (!jeu->estTerminee()) {
+            bool continuer = jouerTour(jeu->getIndexJoueurCourant());
+            if (!continuer) {
+                std::cout << "\nPartie interrompue par le joueur." << std::endl;
+                return;
+            }
 
-    while (!jeu->estTerminee()) {
-        Joueur& joueurCourant = jeu->getJoueurCourant();
-        jouerTour(joueurCourant);
-
-        if (!jeu->estTerminee()) {
-            jeu->changerJoueurCourant();
+            if (!jeu->estTerminee()) {
+                jeu->changerJoueurCourant();
+            }
         }
-    }
 
-    std::cout << "\n========================================" << std::endl;
-    std::cout << "FIN DE LA PARTIE ! CALCUL DES SCORES..." << std::endl;
-    calculerScoresFinaux();
-    afficherGagnant();
+        std::cout << "\n========================================" << std::endl;
+        std::cout << "FIN DE LA PARTIE ! CALCUL DES SCORES..." << std::endl;
+        calculerScoresFinaux();
+        afficherGagnant();
+    }
+    catch (const ExceptionGrave& e) {
+        std::cerr << e.getMessage() << std::endl;
+        throw;
+    }
 }
 
-void Controleur::calculerScoresFinaux() {
-    if (jeu == nullptr) return;
-
+void Controleur::calculerScoresFinaux() const {
     for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
         Joueur& j = jeu->getJoueur(i);
         std::cout << "Score final de " << j.getNom() << " : " << j.calculScoreFinal() << " pts" << std::endl;
     }
 }
 
-void Controleur::afficherGagnant() {
-    if (jeu == nullptr || jeu->getNbJoueurs() == 0) return;
+void Controleur::afficherGagnant() const {
+    if (jeu->getNbJoueurs() == 0) return;
 
     int meilleurScore = jeu->getJoueur(0).calculScoreFinal();
     for (unsigned int i = 1; i < jeu->getNbJoueurs(); ++i) {
