@@ -7,48 +7,23 @@ class Controleur {
 private:
     Jeu* jeu;
 
-	// méthodes privés
-	// Affichages console
-    void afficherEtatGlobal() const;
-    void afficherPlateau(const Joueur& joueur) const;
-    void afficherMain(const Joueur& joueur) const;
-    void afficherMenuTour(const Joueur& joueur) const;
-
-    // Interactions utilisateur (saisie -> appel aux actions)
-    bool demanderEtPoserCarte(Joueur& joueur);
-    bool demanderEtPiocher(Joueur& joueur);
-    void actionConsulterPlateauAdverse() const;
-
-
-
+    void afficherEtatTour(const Joueur& joueurActuel) const;
 
 public:
-	Controleur(Jeu* j) : jeu(j) {}
-
-	~Controleur() = default;
-
-	//Suppression de la copie
-
-	Controleur(const Controleur&) = delete;
-	Controleur& operator=(const Controleur&) = delete;
-
-	//Methodes de déroulement du jeu
-
-	void initialiserPartie();
-	void lancerBoucleDeJeu();
-
-	//Actions d'un tour
+    explicit Controleur(Jeu* j);
+    ~Controleur() = default;
 
     Controleur(const Controleur&) = delete;
     Controleur& operator=(const Controleur&) = delete;
 
-	// affichage
-	void Controleur::afficherMain(const Joueur& joueur) const;
+    // Déroulement de la partie
+    void initialiserPartie();
+    void lancerBoucleDeJeu();
 
-	//Fin de partie
-
-	void calculerScoresFinaux();
-	void afficherGagnant();
+    // Actions d'un tour
+    bool jouerTour(unsigned int indexJoueur);
+    bool actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, int x, int y, bool recto);
+    bool actionPiocher(unsigned int indexJoueur, int choixPioche);
 
     // Fin de partie
     void calculerScoresFinaux() const;
