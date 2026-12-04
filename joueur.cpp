@@ -51,10 +51,10 @@ int Joueur::calculScoreFinal() {
 
 void Main::ajouter_carte_main(Carte *c ){
     if (c == nullptr){
-        throw std::invalid_argument("Aucune carte à piocher");
+        throw ExceptionRetry("Aucune carte à piocher");
     }
     if (nbCarte == maxCarte){
-        throw std::out_of_range("La main est pleine, impossible de piocher");
+        throw ExceptionRetry("La main est pleine, impossible de piocher");
     } else {
         carteMain[nbCarte++] = c;
     }
@@ -85,14 +85,14 @@ const Carte* Main::retirer_carte_main(int indice){
 
 void Main::ajouter_carte_objectif_commun(CarteObjectif *c) {
     if (c == nullptr) {
-        throw std::invalid_argument("Impossible d'ajouter une carte objectif commun vide.");
+        throw ExceptionGrave("Impossible d'ajouter une carte objectif commun vide.");
     }
     carteObjectifCommun = c;
 }
 
 void Main::ajouter_carte_objectif_secret(CarteObjectif *c) {
     if (c == nullptr) {
-        throw std::invalid_argument("Impossible d'ajouter une carte objectif secret vide.");
+        throw ExceptionGrave("Impossible d'ajouter une carte objectif secret vide.");
     }
     carteObjectifSecret = c;
 }

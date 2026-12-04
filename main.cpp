@@ -19,6 +19,9 @@ namespace {
 }
 
 int main() {
+    bool erreur = true;
+    while (erreur !=false) {
+    try {
     std::vector<Carte*> cartesAllouees;
 
     // 1. Cartes ressource de test
@@ -73,3 +76,14 @@ int main() {
 
     return 0;
 }
+    catch (const ExceptionGrave& e) {
+        std::cerr << "Erreur critique : " << e.getMessage() << std::endl;
+        return EXIT_FAILURE;
+    }
+
+    catch (const std::exception& e) {// a remplacer par ExceptionRetry ou ExceptionGrave selon le contexte
+        std::cerr << "Erreur : " << e.what() << std::endl;
+        erreur = true;
+    }
+}
+};
