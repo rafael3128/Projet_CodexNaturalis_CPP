@@ -2,6 +2,7 @@
 #include <iostream>
 #include<string>
 #include <stdexcept>
+#include <vector>
 #include"Plateau.h"
 #include"cartes.h"
 #include"Pioche.h"
@@ -61,12 +62,11 @@ class Main{
         int maxCarte;
         int nbCarte;
         Carte ** carteMain;
-        CarteObjectif * carteObjectifCommun;
+        std::vector<CarteObjectif*> cartesObjectifsCommuns;
         CarteObjectif * carteObjectifSecret;
     public:
         // Constructeur de main : aucune carte à la base, se remplira en début de partie
-        Main(): maxCarte(3), nbCarte(0), carteMain(new Carte*[maxCarte]{}),
-        carteObjectifCommun(nullptr),carteObjectifSecret(nullptr){}
+        Main(): maxCarte(3), nbCarte(0), carteMain(new Carte*[maxCarte]{}), carteObjectifSecret(nullptr){}
 
         // Destructeur de main : ne détruit pas les cartes, uniquement le tableau qui les contient
         ~Main(){
@@ -81,7 +81,7 @@ class Main{
         int getNbCarte() const{return nbCarte;}
         int getMaxCarte() const{return maxCarte;}
         Carte ** getCarteMain() const{return carteMain;}
-        const CarteObjectif *getCarteObjectifCommun() const{return carteObjectifCommun;}
+        const std::vector<CarteObjectif*>& getCartesObjectifsCommuns() const {return cartesObjectifsCommuns;}
         const CarteObjectif *getCarteObjectifSecret() const{return carteObjectifSecret;}
 
         // méthodes
