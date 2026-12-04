@@ -3,11 +3,22 @@
 #include <cctype>
 
 namespace {
+    void effacerConsole() {
+        std::cout << "\033[2J\033[H" << std::flush;
+    }
+
+    void attendreEntree(const std::string& message = "\nAppuyez sur Entrée pour continuer...") {
+        std::cout << message << std::flush;
+        std::string dummy;
+        std::getline(std::cin, dummy);
+    }
+
     int lireEntier(const std::string& message) {
         int valeur = 0;
         while (true) {
             std::cout << message;
             if (std::cin >> valeur) {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
                 return valeur;
             }
             std::cout << "Entrée invalide. Veuillez saisir un entier." << std::endl;
@@ -20,6 +31,7 @@ namespace {
         while (true) {
             std::cout << message;
             if (std::cin >> a >> b) {
+                std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
                 return;
             }
             std::cout << "Coordonnées invalides. Veuillez saisir deux entiers (ex: 0 1)." << std::endl;
@@ -27,7 +39,6 @@ namespace {
             std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
         }
     }
-
 
     int lireEntierBorne(const std::string& message, int min, int max) {
         while (true) {
@@ -53,8 +64,14 @@ namespace {
             std::cout << message << " (o/n) : ";
             if (std::cin >> reponse) {
                 char c = static_cast<char>(std::tolower(static_cast<unsigned char>(reponse[0])));
-                if (c == 'o') return true;
-                if (c == 'n') return false;
+                if (c == 'o'){
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    return true;
+                } 
+                if (c == 'n'){
+                    std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+                    return false; 
+                } 
             } else {
                 std::cin.clear();
                 std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
@@ -214,6 +231,7 @@ bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
     }
 }
 std::vector<Joueur*> Controleur::configurerJoueurs() {
+    effacerConsole();
     std::cout << "=== CONFIGURATION DE LA PARTIE ===\n";
 
     int nbJoueurs = lireEntierBorne("Nombre de joueurs (2 à 4) : ", 2, 4);
@@ -297,6 +315,7 @@ void Controleur::initialiserPartie() {
     }
 
     std::cout << "La partie est prête à démarrer !\n" << std::endl;
+    attendreEntree("Appuyez sur Entrée pour commencer la partie...");
 }
 
 bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, int x, int y, bool recto) {
@@ -367,26 +386,42 @@ bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
 bool Controleur::jouerTour(unsigned int indexJoueur) {
     Joueur& joueurActuel = jeu->getJoueur(indexJoueur);
 
+    // Écran de transition entre deux joueurs
+    effacerConsole();
+    std::cout << "========================================\n";
+    std::cout << "   C'est au tour de : " << joueurActuel.getNom() << "\n";
+    std::cout << "========================================\n";
+    attendreEntree("Appuyez sur Entrée quand vous êtes prêt...");
+
     bool cartePosee = false;
     while (!cartePosee) {
+        effacerConsole();
         afficherMenuTour(joueurActuel);
         int choix = lireEntierBorne("Votre choix : ", 1, 5);
 
+        effacerConsole();
         switch (choix) {
             case 1:
                 afficherPlateau(joueurActuel);
+                attendreEntree();
                 break;
             case 2:
                 afficherMain(joueurActuel);
+                attendreEntree();
                 break;
             case 3:
                 afficherEtatGlobal();
+                attendreEntree();
                 break;
             case 4:
                 actionConsulterPlateauAdverse();
+                attendreEntree();
                 break;
             case 5:
                 cartePosee = demanderEtPoserCarte(indexJoueur);
+                if (!cartePosee) {
+                    attendreEntree();
+                }
                 break;
         }
     }
@@ -398,7 +433,7 @@ bool Controleur::jouerTour(unsigned int indexJoueur) {
             piocheReussie = demanderEtPiocher(indexJoueur);
         }
     }
-
+    attendreEntree("\nFin de votre tour. Appuyez sur Entrée pour passer au joueur suivant...");
     return true;
 }
 void Controleur::lancerBoucleDeJeu() {
@@ -416,7 +451,7 @@ void Controleur::lancerBoucleDeJeu() {
                 jeu->changerJoueurCourant();
             }
         }
-
+        effacerConsole();
         std::cout << "\n========================================" << std::endl;
         std::cout << "FIN DE LA PARTIE ! CALCUL DES SCORES..." << std::endl;
         calculerScoresFinaux();
