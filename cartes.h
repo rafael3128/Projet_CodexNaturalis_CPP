@@ -43,7 +43,7 @@ bleu,
 violet,
 gris};
 
-const std::string DefinirCouleurTexte(Couleur c) {
+inline const std::string DefinirCouleurTexte(Couleur c) {
     switch (c) {
         case Couleur::rouge: return "\033[31m";
         case Couleur::vert: return "\033[32m";
