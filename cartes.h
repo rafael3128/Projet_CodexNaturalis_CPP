@@ -49,7 +49,7 @@ const std::string DefinirCouleurTexte(Couleur c) {
         case Couleur::vert: return "\033[32m";
         case Couleur::bleu: return "\033[34m";
         case Couleur::violet: return "\033[35m";
-        case Couleur::gris: return "\033[37m";
+        case Couleur::gris: return "\033[0m";
         default: return "\033[0m"; // Réinitialisation de la couleur
     }
 };
