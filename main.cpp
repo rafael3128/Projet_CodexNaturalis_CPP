@@ -32,15 +32,7 @@ int main() {
         auto verso = creerCoins(Etat::cache, Symbole::vide, Symbole::vide, Symbole::vide, Symbole::vide);
         unsigned int pts = (i % 3 == 0) ? 1 : 0;
 
-        cartesAllouees.push_back(new CarteRessource(
-            true,
-            i,
-            TypeCarte::ressource,
-            recto,
-            verso,
-            Couleur::vert,
-            pts
-        ));
+        cartesAllouees.push_back(new CarteRessource(i, recto, verso, Couleur::vert, pts));
     }
 
     // 2. Cartes dorure de test
@@ -49,24 +41,14 @@ int main() {
         auto verso = creerCoins(Etat::cache, Symbole::vide, Symbole::vide, Symbole::vide, Symbole::vide);
         std::unordered_map<Ressource, int> condPlacement;
 
-        cartesAllouees.push_back(new CarteDorure(
-            true,
-            i,
-            TypeCarte::dorure,
-            recto,
-            verso,
-            Couleur::bleu,
-            2,
-            condPlacement,
-            ConditionScore::rien
-        ));
+        cartesAllouees.push_back(new CarteDorure(i, recto, verso, Couleur::bleu, 2, condPlacement, ConditionScore::rien));
     }
 
     // 3. Joueurs et objectifs de test
     const unsigned int nbJoueurs = 2;
     Joueur* joueurs[nbJoueurs] = {
-        new Joueur(1, "Joueur 1", ROUGE),
-        new Joueur(2, "Joueur 2", BLEU)
+        new Joueur(1, "Joueur 1", CouleurPion::Rouge),
+        new Joueur(2, "Joueur 2", CouleurPion::Bleu)
     };
 
     CarteObjectif* objectifs[2] = { nullptr, nullptr };
