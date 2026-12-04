@@ -43,6 +43,16 @@ bleu,
 violet,
 gris};
 
+const std::string DefinirCouleurTexte(Couleur c) {
+    switch (c) {
+        case Couleur::rouge: return "\033[31m";
+        case Couleur::vert: return "\033[32m";
+        case Couleur::bleu: return "\033[34m";
+        case Couleur::violet: return "\033[35m";
+        case Couleur::gris: return "\033[37m";
+        default: return "\033[0m"; // Réinitialisation de la couleur
+    }
+};
 
 enum class Ressource {
 insecte,
@@ -111,6 +121,7 @@ enum class Etat{
 visible,
 cache,
 recouvert};
+
 
 
 
@@ -301,6 +312,29 @@ class CarteCoins : public Carte {
     bool placee;
     int posx;
     int posy;
+  protected:
+    std::string coinToStr(const Coin& c) const {
+        if (c.getEtat() == Etat::cache) return "     "; // 5 espaces (même largeur que "[Ins]")
+        return "[" + symToStr(c.getSymbole()) + DefinirCouleurTexte(getCouleur()) + "]";
+    }
+
+      Symbole getRessourceCentrale() const {
+        switch (getCouleur()) {
+            case Couleur::violet:
+                return Symbole::insecte;
+                break;
+            case Couleur::bleu:
+                return Symbole::animal;
+                break;
+            case Couleur::vert:
+                return Symbole::plante;
+                break;
+            case Couleur::rouge:
+                return Symbole::champignon;
+                break; 
+        }
+    }
+    
   public : 
     // constructeur
     CarteCoins(unsigned int i, TypeCarte t, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, Couleur co, bool c=true) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
@@ -335,71 +369,30 @@ public :
   CarteRessource(unsigned int i, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, Couleur co, unsigned int s, bool c=true, TypeCarte t=TypeCarte::ressource) : CarteCoins(i, t, cr, cv, co,c), score(s) {}
   unsigned int getScore() const {return score;}
   // methode 
-  Symbole getRessourceCentrale() const {
-        switch (getCouleur()) {
-            case Couleur::violet:
-                return Symbole::insecte;
-                break;
-            case Couleur::bleu:
-                return Symbole::animal;
-                break;
-            case Couleur::vert:
-                return Symbole::plante;
-                break;
-            case Couleur::rouge:
-                return Symbole::champignon;
-                break; 
-        }
-    }
+
   void afficher(int ligne, std::ostream& f) override {
     if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
     std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
       carte = {{
           
-          {"[" + symToStr(getCoinsRecto()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1].getSymbole()) + "]"},
-          {"|", std::to_string(getScore()), "|"},
-          {"[" + symToStr(getCoinsRecto()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3].getSymbole()) + "]"}
+          {coinToStr(getCoinsRecto()[0]), "---",coinToStr(getCoinsRecto()[1])},
+          {"|   ",std::to_string(getScore()) +"  ", "    |"},
+          {coinToStr(getCoinsRecto()[2]), "---",coinToStr(getCoinsRecto()[3])}
           }};}
     else {
       carte = {{
-          {"[" + symToStr(getCoinsVerso()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1].getSymbole()) + "]"},
-          {"|", symToStr(getRessourceCentrale()), "|"},
-          {"[" + symToStr(getCoinsVerso()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3].getSymbole()) + "]"}
+          {coinToStr(getCoinsVerso()[0]), "---",coinToStr(getCoinsVerso()[1])},
+          {"|    ", symToStr(getRessourceCentrale()) +"   ", "    |"},
+          {coinToStr(getCoinsVerso()[2]), "---", coinToStr(getCoinsVerso()[3])}
           }};;}
-      switch(getCouleur()) {
-        case Couleur::rouge:
-          f << "\033[31m";
-          
-          for (const auto& row : carte[ligne]) {
+    f << DefinirCouleurTexte(getCouleur());
+    for (const auto& row : carte[ligne]) {
                   f << row;
-              }
-          f<<"\033[0m";
-          break;
-        case Couleur::vert:
-          f << "\033[32m";
-          for (const auto& row : carte[ligne]) {
-                  f << row;
-
-          }
-          f<<"\033[0m";
-          break;
-        case Couleur::bleu:
-          f << "\033[34m";
-           for (const auto& row : carte[ligne]) {
-                  f << row;
-          }
-          f<<"\033[0m";
-          break;
-        case Couleur::violet:
-          f << "\033[35m";
-          for (const auto& cellulle : carte[ligne]) {
-            f << cellulle;
-          }
-          f << "\033[0m";
-          break;
-          
-      }};
+              };
+    f << "\033[0m"; // Réinitialisation de la couleur
+  };
+      
 };
 
 
@@ -433,50 +426,26 @@ public :
 
       carte = {{
           
-          {"[" + symToStr(getCoinsRecto()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1].getSymbole()) + "]"},
-          {"|", centre.str(), "|"},
-          {"[" + symToStr(getCoinsRecto()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3].getSymbole()) + "]"}
+          {coinToStr(getCoinsRecto()[0]), "---", coinToStr(getCoinsRecto()[1])},
+          {"|   ", centre.str() +DefinirCouleurTexte(getCouleur()), "   |"},
+          {coinToStr(getCoinsRecto()[2]), "---", coinToStr(getCoinsRecto()[3])}
           }};}
     else {
       carte = {{
-          {"[" + symToStr(getCoinsVerso()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1].getSymbole()) + "]"},
-          {"|", "   ", "|"},
-          {"[" + symToStr(getCoinsVerso()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3].getSymbole()) + "]"}
+          {coinToStr(getCoinsVerso()[0]), "---", coinToStr(getCoinsVerso()[1])},
+          {"|   ", symToStr(getRessourceCentrale()) +DefinirCouleurTexte(getCouleur()), "   |"},
+          {coinToStr(getCoinsVerso()[2]), "---", coinToStr(getCoinsVerso()[3])}
           }};;}
-      switch(getCouleur()) {
-        case Couleur::rouge:
-          f << "\033[31m";
-          
-          for (const auto& row : carte[ligne]) {
-                  f << row;
-              }
-          f<<"\033[0m";
-          break;
-        case Couleur::vert:
-          f << "\033[32m";
-          for (const auto& row : carte[ligne]) {
-                  f << row;
-
-          }
-          f<<"\033[0m";
-          break;
-        case Couleur::bleu:
-          f << "\033[34m";
-           for (const auto& row : carte[ligne]) {
-                  f << row;
-          }
-          f<<"\033[0m";
-          break;
-        case Couleur::violet:
-          f << "\033[35m";
-          for (const auto& cellulle : carte[ligne]) {
-            f << cellulle;
-          }
-          f << "\033[0m";
-          break;
-          
-      }};
+      
+    f << DefinirCouleurTexte(getCouleur());
+    for (const auto& row : carte[ligne]) {
+      f << row;
+    };
+    f << "\033[0m"; // Réinitialisation de la couleur
+  };
 };
+
+
 
 
 class CarteDepart : public CarteCoins {
@@ -492,20 +461,22 @@ class CarteDepart : public CarteCoins {
     if (getRecto()==true) {
        carte  = {{
           
-          {"[" + symToStr(getCoinsRecto()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[1].getSymbole()) + "]"},
-          {"|", "   ", "|"},
-          {"[" + symToStr(getCoinsRecto()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsRecto()[3].getSymbole()) + "]"}
+          {coinToStr(getCoinsRecto()[0]), "---", coinToStr(getCoinsRecto()[1])},
+          {"|", "           ", "|"},
+          {coinToStr(getCoinsRecto()[2]), "---", coinToStr(getCoinsRecto()[3])}
           }};}
     else {
       carte = {{
-          {"[" + symToStr(getCoinsVerso()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1].getSymbole()) + "]"},
-          {"|", " " + symToStr(symbolesCentrauxVerso[0]) +  symToStr(symbolesCentrauxVerso[1])+" "+symToStr(symbolesCentrauxVerso[2])+" ", "|"},
-          {"[" + symToStr(getCoinsVerso()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3].getSymbole()) + "]"}
+          {coinToStr(getCoinsVerso()[0]), "---", coinToStr(getCoinsVerso()[1])},
+          {"| ", "" + symToStr(symbolesCentrauxVerso[0]) +  symToStr(symbolesCentrauxVerso[1])+symToStr(symbolesCentrauxVerso[2])+"", " |"},
+          {coinToStr(getCoinsVerso()[2]), "---", coinToStr(getCoinsVerso()[3])}
           }};;}
           
           for (const auto& row : carte[ligne]) {
                   f << row;
+                  
               };
+              f<<"\033[0m";
 
   };
 };
