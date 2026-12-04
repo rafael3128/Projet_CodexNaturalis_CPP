@@ -321,12 +321,12 @@ void Controleur::initialiserPartie() {
                 j.getMain().ajouter_carte_main(jeu->piocherDorure());
             }
 
-            if (jeu->getNbObjectifsCommuns() > 0) {
-                CarteObjectif* objCommun = jeu->getObjectifCommun(0);
+            for (unsigned int k = 0; k < jeu->getNbObjectifsCommuns() && k < 2; ++k) {
+                CarteObjectif* objCommun = jeu->getObjectifCommun(k);
                 if (objCommun != nullptr) {
                     j.getMain().ajouter_carte_objectif_commun(objCommun);
                 }
-            }
+}
         }
         catch (const ExceptionGrave&) {
             throw;
