@@ -333,7 +333,23 @@ public :
   CarteRessource(unsigned int i, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, Couleur co, unsigned int s, bool c=true, TypeCarte t=TypeCarte::ressource) : CarteCoins(i, t, cr, cv, co,c), score(s) {}
   unsigned int getScore() const {return score;}
   // methode 
-  void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+  Symbole getRessourceCentrale() const {
+        switch (getCouleur()) {
+            case Couleur::violet:
+                return Symbole::insecte;
+                break;
+            case Couleur::bleu:
+                return Symbole::animal;
+                break;
+            case Couleur::vert:
+                return Symbole::plante;
+                break;
+            case Couleur::rouge:
+                return Symbole::champignon;
+                break; 
+        }
+    }
+  void afficher(int ligne, std::ostream& f) override {
     if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
     std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
@@ -346,7 +362,7 @@ public :
     else {
       carte = {{
           {"[" + symToStr(getCoinsVerso()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1].getSymbole()) + "]"},
-          {"|", std::to_string(getScore()), "|"},
+          {"|", symToStr(getRessourceCentrale()), "|"},
           {"[" + symToStr(getCoinsVerso()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3].getSymbole()) + "]"}
           }};;}
       switch(getCouleur()) {
@@ -399,7 +415,7 @@ public :
   unsigned int getScore() const {return score;}
   std::unordered_map<Ressource, int> getConditionPlacement() const {return conditionPlacement;}
   ConditionScore getConditionScore() const {return conditionScore;}
-    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
+    void afficher(int ligne, std::ostream& f) override {
     if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
     std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
@@ -469,8 +485,7 @@ class CarteDepart : public CarteCoins {
       if (scv.size() != 3) throw ExceptionGrave("Une carte départ doit avoir exactement trois symboles centraux");
     }
     std::array<Symbole, 3> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
-    void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
-      if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
+    void afficher(int ligne, std::ostream& f) override { if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
         std::array<std::array<std::string, 3>, 3> carte;
     if (getRecto()==true) {
        carte  = {{
