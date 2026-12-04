@@ -186,7 +186,7 @@ bool Controleur::demanderEtPoserCarte(unsigned int indexJoueur) {
         std::cout << "Vous n'avez aucune carte en main à poser.\n";
         return false;
     }
-
+    afficherPlateau(joueur);
     afficherMain(joueur);
 
     int maxIdx = mainJoueur.getNbCarte() - 1;
