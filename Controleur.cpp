@@ -213,6 +213,52 @@ bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
         return false;
     }
 }
+std::vector<Joueur*> Controleur::configurerJoueurs() {
+    std::cout << "=== CONFIGURATION DE LA PARTIE ===\n";
+
+    int nbJoueurs = lireEntierBorne("Nombre de joueurs (2 à 4) : ", 2, 4);
+
+    std::vector<CouleurPion> couleursDisponibles = {
+        CouleurPion::Rouge,
+        CouleurPion::Bleu,
+        CouleurPion::Vert,
+        CouleurPion::Violet
+    };
+
+    std::vector<Joueur*> joueurs;
+    joueurs.reserve(static_cast<std::size_t>(nbJoueurs));
+
+    for (int i = 0; i < nbJoueurs; ++i) {
+        std::cout << "\n--- Joueur " << (i + 1) << " ---\n";
+        std::string nom = lireNomNonVide("Nom du joueur : ");
+
+        CouleurPion couleurChoisie;
+        if (couleursDisponibles.size() == 1) {
+            couleurChoisie = couleursDisponibles[0];
+            std::cout << "Couleur attribuée automatiquement : "
+                      << nomCouleurPion(couleurChoisie) << "\n";
+            couleursDisponibles.clear();
+        } else {
+            std::cout << "Couleurs disponibles :\n";
+            for (std::size_t k = 0; k < couleursDisponibles.size(); ++k) {
+                std::cout << "  " << (k + 1) << ". "
+                          << nomCouleurPion(couleursDisponibles[k]) << "\n";
+            }
+            int choix = lireEntierBorne(
+                "Choisissez votre couleur : ",
+                1,
+                static_cast<int>(couleursDisponibles.size())
+            );
+            couleurChoisie = couleursDisponibles[static_cast<std::size_t>(choix - 1)];
+            couleursDisponibles.erase(couleursDisponibles.begin() + (choix - 1));
+        }
+
+        joueurs.push_back(new Joueur(static_cast<size_t>(i + 1), nom, couleurChoisie));
+    }
+
+    std::cout << "\nJoueurs enregistrés !\n";
+    return joueurs;
+}
 
 
 void Controleur::initialiserPartie() {

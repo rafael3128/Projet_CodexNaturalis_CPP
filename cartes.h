@@ -120,7 +120,7 @@ class Carte {
     bool coin;
   public: 
     // constructeur
-    Carte(bool c, unsigned int i) : coin(c), id(i) {};
+    Carte(bool c, unsigned int i) : id(i),coin(c)  {};
     // destructeur
     virtual ~Carte() = default;
     // impossibilité de copie
@@ -304,15 +304,17 @@ class CarteCoins : public Carte {
   public : 
     // constructeur
     CarteCoins(unsigned int i, TypeCarte t, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, Couleur co, bool c=true) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
-      for (int j = 0; j < 4; j++) {
+      for (unsigned int j = 0; j < 4; j++) {
             if(j+1!=coinsRecto[j].getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
             if(j+1!=coinsVerso[j].getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
     }}
     // getteurs
     TypeCarte getType() const {return type;}
     bool getRecto() const {return recto;}
-    std::array<Coin,4> getCoinsRecto() const {return coinsRecto;}
-    std::array<Coin,4> getCoinsVerso() const {return coinsVerso;}
+    std::array<Coin, 4>& getCoinsRecto() { return coinsRecto; }
+    std::array<Coin, 4>& getCoinsVerso() { return coinsVerso; }
+    const std::array<Coin, 4>& getCoinsRecto() const { return coinsRecto; }
+    const std::array<Coin, 4>& getCoinsVerso() const { return coinsVerso; }
     Couleur getCouleur() const {return couleur;}
     bool getPlacee() const {return placee;}
     int getPosx() const {return posx;}

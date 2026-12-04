@@ -13,13 +13,8 @@
 #include "pion.h"
 
 namespace {
-    std::array<Coin*, 4> creerCoins(Etat etat, Symbole s1, Symbole s2, Symbole s3, Symbole s4) {
-        return {
-            new Coin(1, etat, s1),
-            new Coin(2, etat, s2),
-            new Coin(3, etat, s3),
-            new Coin(4, etat, s4)
-        };
+    std::array<Coin, 4> creerCoins(Etat etat, Symbole s1, Symbole s2, Symbole s3, Symbole s4) {
+        return { Coin(1, etat, s1), Coin(2, etat, s2), Coin(3, etat, s3), Coin(4, etat, s4) };
     }
 }
 
@@ -45,16 +40,13 @@ int main() {
     }
 
     // 3. Joueurs et objectifs de test
-    const unsigned int nbJoueurs = 2;
-    Joueur* joueurs[nbJoueurs] = {
-        new Joueur(1, "Joueur 1", CouleurPion::Rouge),
-        new Joueur(2, "Joueur 2", CouleurPion::Bleu)
-    };
+   std::vector<Joueur*> joueurs = Controleur::configurerJoueurs();
+    const unsigned int nbJoueurs = static_cast<unsigned int>(joueurs.size());
 
     CarteObjectif* objectifs[2] = { nullptr, nullptr };
 
     // 4. Création de Jeu et remplissage des pioches
-    Jeu jeu(joueurs, nbJoueurs, 0, objectifs);
+    Jeu jeu(joueurs.data(), nbJoueurs, 0, objectifs, 0);
 
     for (Carte* c : cartesAllouees) {
         if (dynamic_cast<CarteDorure*>(c) != nullptr) {

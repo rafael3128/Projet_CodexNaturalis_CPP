@@ -105,13 +105,11 @@ int Plateau::compterSymboles(Symbole sym) const {
             const auto& coins = carte->getCoinsRecto();
 
             // Parcourir chaque coin pour compter les symboles visibles
-            for (auto* coin : coins) {
-                if (coin != nullptr && coin->getEtat() == Etat::visible) {
-                    if (coin->getSymbole() == sym) {
-                        total++;
-                    }
+            for (const Coin& coin : coins) {
+                if (coin.getEtat() == Etat::visible && coin.getSymbole() == sym) {
+                    total++;
                 }
-            }
+                }
         }
 
         // Si la carte est jouée au verso, compter aussi les symboles centraux permanents
@@ -221,19 +219,17 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
 
             CarteCoins* voisin = retrouverCarte(nx, ny);
             if (voisin != nullptr) {
-                const auto& coinsVoisin = voisin->getRecto() ? voisin->getCoinsRecto() : voisin->getCoinsVerso();
-                Coin* coinVoisin = coinsVoisin[v.indexCoinVoisin];
+                auto& coinsVoisin = voisin->getRecto() ? voisin->getCoinsRecto() : voisin->getCoinsVerso();
+                Coin& coinVoisin = coinsVoisin[v.indexCoinVoisin];
 
-                if (coinVoisin != nullptr) {
-                    if (coinVoisin->getEtat() == Etat::visible) {
-                        auMoinsUnCoinValideTrouve = true;
-                        coinsACouvrir.push_back(coinVoisin); 
-                    } else {
+                if (coinVoisin.getEtat() == Etat::visible) {
+                    auMoinsUnCoinValideTrouve = true;
+                    coinsACouvrir.push_back(&coinVoisin);
+                } else {
                         return -1; // Le coin existe mais n'est pas visible
                     }
                 }
             }
-        }
 
         if (!auMoinsUnCoinValideTrouve) {
             return -1; // Aucun appui valide trouvé
@@ -300,8 +296,8 @@ int Plateau::calculerScorePlacement(const CarteCoins* carte, std::size_t nbCoins
 
             // Objets présents sur la carte dorure elle-même (face recto)
             int nbObjetsSurCarte = 0;
-            for (const Coin* coin : carte->getCoinsRecto()) {
-                if (coin != nullptr && coin->getEtat() == Etat::visible && coin->getSymbole() == symObjet) {
+            for (const Coin& coin : carte->getCoinsRecto()) {
+                if (coin.getEtat() == Etat::visible && coin.getSymbole() == symObjet) {
                     nbObjetsSurCarte++;
                 }
             }
