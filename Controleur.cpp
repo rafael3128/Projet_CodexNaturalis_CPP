@@ -61,9 +61,28 @@ namespace {
             }
             std::cout << "Réponse invalide. Veuillez saisir 'o' (oui) ou 'n' (non)." << std::endl;
         }
-    }   
+    }  
+    
+    std::string lireNomNonVide(const std::string& message) {
+        std::string nom;
+        while (true) {
+            std::cout << message;
+            if (std::getline(std::cin >> std::ws, nom) && !nom.empty()) {
+                return nom;
+            }
+            std::cout << "Le nom ne peut pas être vide." << std::endl;
+        }
+    }
 
-
+    std::string nomCouleurPion(CouleurPion c) {
+        switch (c) {
+            case CouleurPion::Rouge:  return "Rouge";
+            case CouleurPion::Bleu:   return "Bleu";
+            case CouleurPion::Vert:   return "Vert";
+            case CouleurPion::Violet: return "Violet";
+        }
+        return "Inconnu";
+    }
 
 }
 void Controleur::afficherMain(const Joueur& joueur) const {

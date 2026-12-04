@@ -2,6 +2,7 @@
 #include "Jeu.h"
 #include <iostream>
 #include <string>
+#include <vector>
 
 class Controleur {
 private:
@@ -21,6 +22,7 @@ private:
 
 
 public:
+	static std::vector<Joueur*> configurerJoueurs();
 	Controleur(Jeu* j) : jeu(j) {}
 
 	~Controleur() = default;
