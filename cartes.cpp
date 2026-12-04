@@ -24,4 +24,18 @@ void ConstruireObjectif() {
     std::exit(EXIT_FAILURE); 
     };
 
+};
+
+void ConstruireDepart() {
+    try {
+    CarteDepart carte17(17, {Coin(1,Etat::visible, Symbole::champignon), Coin(2,Etat::visible, Symbole::plante), Coin(3,Etat::visible, Symbole::insecte), Coin(4,Etat::visible, Symbole::animal)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::plante), Coin(3,Etat::visible, Symbole::insecte), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::plante,Symbole::vide,Symbole::vide}, true, TypeCarte::depart, Couleur::gris);
+    CarteDepart carte18(18, {Coin(1,Etat::visible, Symbole::plante), Coin(2,Etat::visible, Symbole::animal), Coin(3,Etat::visible, Symbole::champignon), Coin(4,Etat::visible, Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::animal), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::champignon)}, {Symbole::champignon,Symbole::vide,Symbole::vide}, true, TypeCarte::depart, Couleur::gris);
+    CarteDepart carte19(19, {Coin(1,Etat::visible, Symbole::insecte), Coin(2,Etat::visible, Symbole::animal), Coin(3,Etat::visible, Symbole::champignon), Coin(4,Etat::visible, Symbole::plante)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::plante,Symbole::champignon, Symbole::vide}, true, TypeCarte::depart, Couleur::gris);
+    CarteDepart carte20(20, {Coin(1,Etat::visible, Symbole::plante), Coin(2,Etat::visible, Symbole::insecte), Coin(3,Etat::visible, Symbole::animal), Coin(4,Etat::visible, Symbole::champignon)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::animal,Symbole::insecte, Symbole::vide}, true, TypeCarte::depart, Couleur::gris);
+    CarteDepart carte21(21, {Coin(1,Etat::visible, Symbole::insecte), Coin(2,Etat::visible, Symbole::champignon), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::animal)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::animal,Symbole::insecte, Symbole::plante}, true, TypeCarte::depart, Couleur::gris);
+    CarteDepart carte22(22, {Coin(1,Etat::visible, Symbole::champignon), Coin(2,Etat::visible, Symbole::animal), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::cache, Symbole::vide), Coin(4,Etat::cache, Symbole::vide)}, {Symbole::plante, Symbole::animal,Symbole::champignon}, true, TypeCarte::depart, Couleur::gris);
+} catch (const ExceptionGrave& e) {
+    std::cout << "Erreur lors de la construction des cartes départ: " << e.getMessage();
+    std::exit(EXIT_FAILURE);
 }
+};
