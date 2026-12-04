@@ -120,7 +120,7 @@ class Carte {
     bool coin;
   public: 
     // constructeur
-    Carte(bool c, unsigned int i) : coin(c), id(i) {};
+    Carte(bool c, unsigned int i) : id(i),coin(c)  {};
     // destructeur
     virtual ~Carte() = default;
     // impossibilité de copie
