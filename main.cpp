@@ -1,89 +1,74 @@
-
-#include <array>
+#include <algorithm>
 #include <iostream>
-#include <string>
-#include <unordered_map>
+#include <random>
 #include <vector>
 
 #include "Controleur.h"
 #include "Jeu.h"
-#include "Pioche.h"
 #include "cartes.h"
 #include "joueur.h"
 #include "pion.h"
 
-namespace {
-    std::array<Coin, 4> creerCoins(Etat etat, Symbole s1, Symbole s2, Symbole s3, Symbole s4) {
-        return { Coin(1, etat, s1), Coin(2, etat, s2), Coin(3, etat, s3), Coin(4, etat, s4) };
-    }
-}
-
 int main() {
-    bool erreur = true;
-    while (erreur !=false) {
     try {
-    std::vector<Carte*> cartesAllouees;
+    // 1. Construction des 102 vraies cartes du jeu
+    std::vector<CarteObjectif*> objectifs = ConstruireObjectif();
+    std::vector<CarteDepart*> departs = ConstruireDepart();
+    std::vector<CarteRessource*> ressources = ConstruireRessource();
+    std::vector<CarteDorure*> dorures = ConstruireDorure();
 
-    // 1. Cartes ressource de test
-    for (unsigned int i = 1; i <= 8; ++i) {
-        auto recto = creerCoins(Etat::visible, Symbole::plante, Symbole::vide, Symbole::vide, Symbole::champignon);
-        auto verso = creerCoins(Etat::cache, Symbole::vide, Symbole::vide, Symbole::vide, Symbole::vide);
-        unsigned int pts = (i % 3 == 0) ? 1 : 0;
+    // Mélange des objectifs et des cartes départ
+    std::random_device rd;
+    std::mt19937 gen(rd());
+    std::shuffle(objectifs.begin(), objectifs.end(), gen);
+    std::shuffle(departs.begin(), departs.end(), gen);
 
-        cartesAllouees.push_back(new CarteRessource(i, recto, verso, Couleur::vert, pts));
-    }
-
-    // 2. Cartes dorure de test
-    for (unsigned int i = 101; i <= 104; ++i) {
-        auto recto = creerCoins(Etat::visible, Symbole::plume, Symbole::vide, Symbole::vide, Symbole::vide);
-        auto verso = creerCoins(Etat::cache, Symbole::vide, Symbole::vide, Symbole::vide, Symbole::vide);
-        std::unordered_map<Ressource, int> condPlacement;
-
-        cartesAllouees.push_back(new CarteDorure(i, recto, verso, Couleur::bleu, 2, condPlacement, ConditionScore::rien));
-    }
-
-    // 3. Joueurs et objectifs de test
-   std::vector<Joueur*> joueurs = Controleur::configurerJoueurs();
+    // 2. Configuration interactive des joueurs
+    std::vector<Joueur*> joueurs = Controleur::configurerJoueurs();
     const unsigned int nbJoueurs = static_cast<unsigned int>(joueurs.size());
 
-    CarteObjectif* objectifs[2] = { nullptr, nullptr };
+    // 3. Tirage des 2 objectifs communs (les 2 premiers après mélange)
+    CarteObjectif* objectifsCommuns[2] = { objectifs[0], objectifs[1] };
 
-    // 4. Création de Jeu et remplissage des pioches
-    Jeu jeu(joueurs.data(), nbJoueurs, 0, objectifs, 0);
+    // 4. Création de Jeu et remplissage des 3 pioches
+    Jeu jeu(joueurs.data(), nbJoueurs, 0, objectifsCommuns, 2);
 
-    for (Carte* c : cartesAllouees) {
-        if (dynamic_cast<CarteDorure*>(c) != nullptr) {
-            jeu.ajouterCarteDorure(c);
-        } else {
-            jeu.ajouterCarteRessource(c);
-        }
+    for (CarteRessource* c : ressources) {
+        jeu.ajouterCarteRessource(c);
+    }
+    for (CarteDorure* c : dorures) {
+        jeu.ajouterCarteDorure(c);
+    }
+    // Les 14 objectifs restants vont dans la pioche des objectifs secrets
+    for (std::size_t i = 2; i < objectifs.size(); ++i) {
+        jeu.ajouterCarteObjectif(objectifs[i]);
     }
 
-    // 5. Lancement de la partie en console
+    // 5. Pose d'une carte départ en (0, 0) sur le plateau de chaque joueur
+    for (unsigned int i = 0; i < nbJoueurs; ++i) {
+        joueurs[i]->getPlateau().poserCarte(departs[i], 0, 0);
+    }
+
+    // 6. Lancement de la partie en console
     Controleur controleur(&jeu);
     controleur.lancerBoucleDeJeu();
 
-    // 6. Nettoyage mémoire propre
-    for (Carte* c : cartesAllouees) {
-        delete c;
-    }
-    cartesAllouees.clear();
-
-    for (unsigned int i = 0; i < nbJoueurs; ++i) {
-        delete joueurs[i];
-        joueurs[i] = nullptr;
-    }
+    // 7. Nettoyage mémoire propre
+    for (CarteObjectif* c : objectifs) delete c;
+    for (CarteDepart* c : departs) delete c;
+    for (CarteRessource* c : ressources) delete c;
+    for (CarteDorure* c : dorures) delete c;
+    for (Joueur* j : joueurs) delete j;
 
     return 0;
-}
-    catch (const ExceptionGrave& e) {
+
+ } catch (const ExceptionGrave& e) {
         std::cerr << "Erreur critique : " << e.getMessage() << std::endl;
         return EXIT_FAILURE;
     }
 
     catch (const std::exception& e) {// a remplacer par ExceptionRetry ou ExceptionGrave selon le contexte
         std::cerr << "Erreur : " << e.what() << std::endl;
-        erreur = true;
     }
 }
-};
+

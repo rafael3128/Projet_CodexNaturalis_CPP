@@ -6,7 +6,8 @@
 
 enum class TypePioche {
     RESSOURCES,
-    DORURE
+    DORURE,
+    OBJECTIFS
 };
 
 class Pioche {

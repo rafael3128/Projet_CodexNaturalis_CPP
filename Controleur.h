@@ -20,6 +20,8 @@ private:
     bool demanderEtPiocher(unsigned int indexJoueur);
     void actionConsulterPlateauAdverse() const;
 
+	void demanderEtChoisirObjectifSecret(Joueur& joueur);
+
 
 public:
 	static std::vector<Joueur*> configurerJoueurs();

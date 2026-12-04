@@ -12,6 +12,7 @@ private:
 
     Pioche piocheRessource;
     Pioche piocheDorure;
+    Pioche piocheObjectif;
     PisteScore pisteScore;
 
     unsigned int joueurCourant;
@@ -38,6 +39,7 @@ public:
         nbJoueurs(nb),
         piocheRessource(40, TypePioche::RESSOURCES),
         piocheDorure(40, TypePioche::DORURE),
+        piocheObjectif(16, TypePioche::OBJECTIFS),
         pisteScore(),
         joueurCourant(jc),
         objectifsCommuns(objCommuns),
@@ -184,9 +186,22 @@ public:
         return piocheDorure.ajouterCarte(c);
     }
 
+    CarteObjectif* piocherObjectif() {
+    return dynamic_cast<CarteObjectif*>(piocheObjectif.piocher());
+    }
+
+    bool objectifsVides() const {
+        return piocheObjectif.estVide();
+    }
+
+    bool ajouterCarteObjectif(CarteObjectif* c) {
+        return piocheObjectif.ajouterCarte(c);
+    }
+
     void melangerPioches() {
         piocheRessource.melanger();
         piocheDorure.melanger();
+        piocheObjectif.melanger();
     }
 
     bool estTerminee() const {

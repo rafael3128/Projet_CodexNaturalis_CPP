@@ -23,16 +23,15 @@ void Joueur::majScore(int point){
 int Joueur::calculScoreFinal() {
     int scoreBonus = 0;
 
-    // on récupère les objectifs 
     const CarteObjectif* objSecret = main->getCarteObjectifSecret();
-    const CarteObjectif* objCommun = main->getCarteObjectifCommun();
-
-    // on utilise les évaluations du plateau
     if (objSecret != nullptr) {
         scoreBonus += plateau->evaluerObjectif(objSecret);
     }
-    if (objCommun != nullptr) {
-        scoreBonus += plateau->evaluerObjectif(objCommun);
+
+    for (const CarteObjectif* objCommun : main->getCartesObjectifsCommuns()) {
+        if (objCommun != nullptr) {
+            scoreBonus += plateau->evaluerObjectif(objCommun);
+        }
     }
 
     return score + scoreBonus;
@@ -87,7 +86,10 @@ void Main::ajouter_carte_objectif_commun(CarteObjectif *c) {
     if (c == nullptr) {
         throw ExceptionGrave("Impossible d'ajouter une carte objectif commun vide.");
     }
-    carteObjectifCommun = c;
+    if (cartesObjectifsCommuns.size() >= 2) {
+        throw std::out_of_range("Il y a déjà 2 cartes objectifs communs.");
+    }
+    cartesObjectifsCommuns.push_back(c);
 }
 
 void Main::ajouter_carte_objectif_secret(CarteObjectif *c) {
@@ -130,9 +132,15 @@ void Main::afficher(std::ostream& sortie) const {
     } else {
         sortie << "Aucun\n";
     }
-
-    if (carteObjectifCommun != nullptr) {
-        sortie << "Objectif commun : ";
-        carteObjectifCommun->afficher(-1, sortie);
+    sortie << "Objectifs communs :\n";
+    if (cartesObjectifsCommuns.empty()) {
+        sortie << "  Aucun\n";
+    } else {
+        for (CarteObjectif* obj : cartesObjectifsCommuns) {
+            if (obj != nullptr) {
+                sortie << "  - ";
+                obj->afficher(-1, sortie);
+            }
+        }
     }
 }
