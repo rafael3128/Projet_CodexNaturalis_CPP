@@ -321,19 +321,17 @@ class CarteCoins : public Carte {
       Symbole getRessourceCentrale() const {
         switch (getCouleur()) {
             case Couleur::violet:
-                return Symbole::insecte;
-                break;
+              return Symbole::insecte;       
             case Couleur::bleu:
-                return Symbole::animal;
-                break;
+              return Symbole::animal;              
             case Couleur::vert:
-                return Symbole::plante;
-                break;
+              return Symbole::plante;               
             case Couleur::rouge:
-                return Symbole::champignon;
-                break; 
+              return Symbole::champignon;
+            default :  
+              return Symbole::vide;               
         }
-    }
+};
     
   public : 
     // constructeur
