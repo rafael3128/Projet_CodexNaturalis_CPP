@@ -508,4 +508,5 @@ class CarteDepart : public CarteCoins {
   };
 };
 
+
 #endif
