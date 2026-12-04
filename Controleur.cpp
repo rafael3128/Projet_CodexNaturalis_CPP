@@ -232,6 +232,28 @@ bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
 }
 std::vector<Joueur*> Controleur::configurerJoueurs() {
     effacerConsole();
+    std::cout << R"(
+===============================================================
+
+               ====   ===   ====   =====  =   =
+              =      =   =  =   =  =       = = 
+              =      =   =  =   =  ====     =  
+              =      =   =  =   =  =       = = 
+               ====   ===   ====   =====  =   =
+
+=   =   ===   =====  =   =  ====    ===   =      =====   ====
+==  =  =   =    =    =   =  =   =  =   =  =        =    =    
+= = =  =====    =    =   =  ====   =====  =        =     === 
+=  ==  =   =    =    =   =  =  =   =   =  =        =        =
+=   =  =   =    =     ===   =   =  =   =  =====  =====  ==== 
+
+===============================================================
+)" << std::endl;
+
+
+
+    attendreEntree();
+    effacerConsole();
     std::cout << "=== CONFIGURATION DE LA PARTIE ===\n";
 
     int nbJoueurs = lireEntierBorne("Nombre de joueurs (2 à 4) : ", 2, 4);
