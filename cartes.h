@@ -463,12 +463,12 @@ public :
 
 class CarteDepart : public CarteCoins {
   private : 
-    std::vector<Symbole> symbolesCentrauxVerso;
+    std::array<Symbole, 3> symbolesCentrauxVerso;
   public : 
-    CarteDepart(unsigned int i, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, const std::vector<Symbole>& scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {
-      if (scv.size() != 2) throw ExceptionGrave("Une carte départ doit avoir exactement deux symboles centraux");
+    CarteDepart(unsigned int i, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, const std::array<Symbole, 3>& scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {
+      if (scv.size() != 3) throw ExceptionGrave("Une carte départ doit avoir exactement trois symboles centraux");
     }
-    std::vector<Symbole> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
+    std::array<Symbole, 3> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
     void afficher(int ligne, std::ostream& f) override { if (getPlacee()==false) throw ExceptionGrave("La carte n'est pas placée sur le plateau");
       if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
         std::array<std::array<std::string, 3>, 3> carte;
@@ -482,7 +482,7 @@ class CarteDepart : public CarteCoins {
     else {
       carte = {{
           {"[" + symToStr(getCoinsVerso()[0].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[1].getSymbole()) + "]"},
-          {"|", " " + symToStr(symbolesCentrauxVerso[0]) +  symToStr(symbolesCentrauxVerso[1])+" ", "|"},
+          {"|", " " + symToStr(symbolesCentrauxVerso[0]) +  symToStr(symbolesCentrauxVerso[1])+" "+symToStr(symbolesCentrauxVerso[2])+" ", "|"},
           {"[" + symToStr(getCoinsVerso()[2].getSymbole()) + "]", "---", "[" + symToStr(getCoinsVerso()[3].getSymbole()) + "]"}
           }};;}
           
