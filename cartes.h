@@ -304,7 +304,7 @@ class CarteCoins : public Carte {
   public : 
     // constructeur
     CarteCoins(unsigned int i, TypeCarte t, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, Couleur co, bool c=true) : Carte(c,i), type(t), coinsRecto(cr), coinsVerso(cv), couleur(co), recto(true), placee(false) , posx(0), posy(0) {
-      for (int j = 0; j < 4; j++) {
+      for (unsigned int j = 0; j < 4; j++) {
             if(j+1!=coinsRecto[j].getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
             if(j+1!=coinsVerso[j].getPosition()) throw ExceptionGrave("La position du coin dans l'array doit correspondre à son attribut position"); 
     }}
