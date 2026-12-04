@@ -99,7 +99,7 @@ void Main::ajouter_carte_objectif_secret(CarteObjectif *c) {
 
 
 void Main::afficher(std::ostream& sortie) const {
-    sortie << "Main (" << nbCarte << "/" << maxCarte << " cartes) :\n";
+    sortie << "Main (" << nbCarte << "/" << maxCarte << " cartes) :\n\n";
 
     if (nbCarte == 0) {
         sortie << "  (Aucune carte en main)\n";
@@ -124,7 +124,7 @@ void Main::afficher(std::ostream& sortie) const {
         }
     }
 
-    sortie << "Objectif secret : ";
+    sortie << "\nObjectif secret : ";
     if (carteObjectifSecret != nullptr) {
         carteObjectifSecret->afficher(-1, sortie);
     } else {
