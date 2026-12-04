@@ -93,6 +93,14 @@ enum class TypeCarte {
 ressource,
 dorure,
 depart};
+inline std::ostream& operator<<(std::ostream& os, TypeCarte t) {
+    switch (t) {
+        case TypeCarte::ressource: return os << "Ressource";
+        case TypeCarte::dorure: return os << "Dorure";
+        case TypeCarte::depart: return os << "Départ";
+    }
+    return os;
+}
 
 enum class Condition {
 objet,
@@ -415,7 +423,7 @@ public :
        std::ostringstream centre;
       
         if (score > 0) {
-            centre << score << conditionScore;
+            centre << score << "[" << conditionScore << "]";
         }
 
         for (const auto& [ressource, quantite] : conditionPlacement) {

@@ -115,6 +115,7 @@ void Main::afficher(std::ostream& sortie) const {
 
             sortie << "[" << i << "] Carte #" << carte->getId();
             if (const auto* cc = dynamic_cast<const CarteCoins*>(carte)) {
+                sortie << " : " << cc->getType();
                 sortie << (cc->getRecto() ? " (Recto)" : " (Verso)");
             }
             sortie << " :\n";
