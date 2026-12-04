@@ -45,16 +45,13 @@ int main() {
     }
 
     // 3. Joueurs et objectifs de test
-    const unsigned int nbJoueurs = 2;
-    Joueur* joueurs[nbJoueurs] = {
-        new Joueur(1, "Joueur 1", CouleurPion::Rouge),
-        new Joueur(2, "Joueur 2", CouleurPion::Bleu)
-    };
+   std::vector<Joueur*> joueurs = Controleur::configurerJoueurs();
+    const unsigned int nbJoueurs = static_cast<unsigned int>(joueurs.size());
 
     CarteObjectif* objectifs[2] = { nullptr, nullptr };
 
     // 4. Création de Jeu et remplissage des pioches
-    Jeu jeu(joueurs, nbJoueurs, 0, objectifs);
+    Jeu jeu(joueurs.data(), nbJoueurs, 0, objectifs, 0);
 
     for (Carte* c : cartesAllouees) {
         if (dynamic_cast<CarteDorure*>(c) != nullptr) {
