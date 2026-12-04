@@ -311,8 +311,10 @@ class CarteCoins : public Carte {
     // getteurs
     TypeCarte getType() const {return type;}
     bool getRecto() const {return recto;}
-    std::array<Coin,4> getCoinsRecto() const {return coinsRecto;}
-    std::array<Coin,4> getCoinsVerso() const {return coinsVerso;}
+    std::array<Coin, 4>& getCoinsRecto() { return coinsRecto; }
+    std::array<Coin, 4>& getCoinsVerso() { return coinsVerso; }
+    const std::array<Coin, 4>& getCoinsRecto() const { return coinsRecto; }
+    const std::array<Coin, 4>& getCoinsVerso() const { return coinsVerso; }
     Couleur getCouleur() const {return couleur;}
     bool getPlacee() const {return placee;}
     int getPosx() const {return posx;}
