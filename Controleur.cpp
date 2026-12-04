@@ -102,6 +102,41 @@ namespace {
     }
 
 }
+
+void Controleur::demanderEtChoisirObjectifSecret(Joueur& joueur) {
+    CarteObjectif* obj1 = jeu->piocherObjectif();
+    CarteObjectif* obj2 = jeu->piocherObjectif();
+
+    if (obj1 == nullptr || obj2 == nullptr) {
+        throw ExceptionGrave("Pas assez de cartes objectifs dans la pioche pour les objectifs secrets.");
+    }
+
+    // Écran de transition pour ne pas montrer l'objectif secret aux autres joueurs
+    effacerConsole();
+    std::cout << "========================================\n";
+    std::cout << "   Choix de l'objectif secret : " << joueur.getNom() << "\n";
+    std::cout << "========================================\n";
+    attendreEntree("Appuyez sur Entrée quand vous êtes seul devant l'écran...");
+
+    effacerConsole();
+    std::cout << "=== CHOIX DE L'OBJECTIF SECRET DE " << joueur.getNom() << " ===\n\n";
+
+    std::cout << "[1] ";
+    obj1->afficher(-1, std::cout);
+
+    std::cout << "[2] ";
+    obj2->afficher(-1, std::cout);
+
+    int choix = lireEntierBorne("\nQuel objectif secret voulez-vous garder ? (1 ou 2) : ", 1, 2);
+
+    CarteObjectif* objectifChoisi = (choix == 1) ? obj1 : obj2;
+    joueur.getMain().ajouter_carte_objectif_secret(objectifChoisi);
+
+    std::cout << "Objectif secret enregistré !\n";
+    attendreEntree("Appuyez sur Entrée pour masquer votre objectif...");
+    effacerConsole();
+}
+
 void Controleur::afficherMain(const Joueur& joueur) const {
     std::cout << "\n=== MAIN DE " << joueur.getNom() << " ===\n";
     joueur.getMain().afficher(std::cout);
@@ -319,6 +354,10 @@ void Controleur::initialiserPartie() {
             }
             if (!jeu->doruresVides()) {
                 j.getMain().ajouter_carte_main(jeu->piocherDorure());
+            }
+
+            if (!jeu->objectifsVides()) {
+                demanderEtChoisirObjectifSecret(j);
             }
 
             for (unsigned int k = 0; k < jeu->getNbObjectifsCommuns() && k < 2; ++k) {
