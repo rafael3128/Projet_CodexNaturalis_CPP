@@ -481,10 +481,9 @@ class CarteDepart : public CarteCoins {
   };
 };
 //Prototypes des fonctions de construction des cartes
-void ConstruireObjectif();
-void ConstruireDepart();
-void ConstruireRessource();
-void ConstruireDorure();
-void ConstruireCartes();
+std::vector<CarteObjectif*> ConstruireObjectif();
+std::vector<CarteDepart*> ConstruireDepart();
+std::vector<CarteRessource*> ConstruireRessource();
+std::vector<CarteDorure*> ConstruireDorure();
 
 #endif
