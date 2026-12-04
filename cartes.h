@@ -480,6 +480,11 @@ class CarteDepart : public CarteCoins {
 
   };
 };
-
+//Prototypes des fonctions de construction des cartes
+void ConstruireObjectif();
+void ConstruireDepart();
+void ConstruireRessource();
+void ConstruireDorure();
+void ConstruireCartes();
 
 #endif
