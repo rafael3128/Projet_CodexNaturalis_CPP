@@ -4,6 +4,7 @@
 #include "PisteScore.h"
 #include "exception.h"
 #include "cartes.h"
+#include <array>
 
 class Jeu {
 private:
@@ -13,6 +14,8 @@ private:
     Pioche piocheRessource;
     Pioche piocheDorure;
     Pioche piocheObjectif;
+    std::array<Carte*, 2> ressourcesVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes de pioches
+    std::array<Carte*, 2> doruresVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes
     PisteScore pisteScore;
 
     unsigned int joueurCourant;
@@ -177,6 +180,47 @@ public:
     bool doruresVides() const {
         return piocheDorure.estVide();
     }
+
+    // Retourne les 2 premières cartes de chaque pioche face visible en début de partie
+    void initialiserCartesVisibles() {
+        for (unsigned int i = 0; i < 2; ++i) {
+            if (!piocheRessource.estVide()) ressourcesVisibles[i] = piocheRessource.piocher();
+            if (!piocheDorure.estVide())    doruresVisibles[i] = piocheDorure.piocher();
+        }
+    }
+
+    Carte* getRessourceVisible(unsigned int idx) const {
+        return (idx < 2) ? ressourcesVisibles[idx] : nullptr;
+    }
+
+    Carte* getDorureVisible(unsigned int idx) const {
+        return (idx < 2) ? doruresVisibles[idx] : nullptr;
+    }
+
+    unsigned int getNbCartesRessource() const { return piocheRessource.getNbCartes(); }
+    unsigned int getNbCartesDorure() const    { return piocheDorure.getNbCartes(); }
+
+    // Prend une carte visible et la remplace automatiquement par le dessus de sa pioche
+    Carte* prendreRessourceVisible(unsigned int idx) {
+        if (idx >= 2 || ressourcesVisibles[idx] == nullptr) return nullptr;
+        Carte* prise = ressourcesVisibles[idx];
+        ressourcesVisibles[idx] = piocheRessource.estVide() ? nullptr : piocheRessource.piocher();
+        return prise;
+    }
+
+    Carte* prendreDorureVisible(unsigned int idx) {
+        if (idx >= 2 || doruresVisibles[idx] == nullptr) return nullptr;
+        Carte* prise = doruresVisibles[idx];
+        doruresVisibles[idx] = piocheDorure.estVide() ? nullptr : piocheDorure.piocher();
+        return prise;
+    }
+
+    bool aucuneCarteAPiocher() const {
+        return ressourcesVides() && doruresVides()
+            && ressourcesVisibles[0] == nullptr && ressourcesVisibles[1] == nullptr
+            && doruresVisibles[0] == nullptr && doruresVisibles[1] == nullptr;
+    }
+
 
     bool ajouterCarteRessource(Carte* c) {
         return piocheRessource.ajouterCarte(c);

@@ -32,6 +32,11 @@ void Plateau::afficher(std::ostream& sortie) const {
         return;
     }
 
+    --minX;
+    ++maxX;
+    --minY;
+    ++maxY;
+
     const std::size_t largeur = static_cast<std::size_t>(maxX - minX + 1);
     const std::size_t hauteur = static_cast<std::size_t>(maxY - minY + 1);
     std::vector<std::vector<CarteCoins*>> grille(hauteur, std::vector<CarteCoins*>(largeur, nullptr));
