@@ -379,7 +379,7 @@ public :
     else {
       carte = {{
           {coinToStr(getCoinsVerso()[0]), "---",coinToStr(getCoinsVerso()[1])},
-          {"|    ", symToStr(getRessourceCentrale()) + DefinirCouleurTexte(getCouleur()) + "   ", "    |"},
+          {"|    ", symToStr(getRessourceCentrale()) + DefinirCouleurTexte(getCouleur()) + "", "    |"},
           {coinToStr(getCoinsVerso()[2]), "---", coinToStr(getCoinsVerso()[3])}
           }};;}
     f << DefinirCouleurTexte(getCouleur());
