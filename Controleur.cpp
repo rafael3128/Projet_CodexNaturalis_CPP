@@ -171,9 +171,7 @@ void Controleur::afficherEtatGlobal() const {
     }
 
     // 3. État des pioches
-    std::cout << "\nPioches :\n";
-    std::cout << "  - Ressource : " << (jeu->ressourcesVides() ? "VIDE" : "Disponible") << "\n";
-    std::cout << "  - Dorure    : " << (jeu->doruresVides() ? "VIDE" : "Disponible") << "\n";
+    afficherPioches();
 
     // 4. Alerte de dernier tour
     if (jeu->estDernierTour() || jeu->getPisteScore().estFinDePartie()) {
@@ -246,16 +244,15 @@ bool Controleur::demanderEtPoserCarte(unsigned int indexJoueur) {
 }
 
 bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
-    if (jeu->ressourcesVides() && jeu->doruresVides()) {
-        std::cout << "Les deux pioches sont vides, vous ne piochez pas.\n";
+    if (jeu->aucuneCarteAPiocher()) {
+        std::cout << "Plus aucune carte disponible à piocher.\n";
         return true;
     }
 
-    std::cout << "\n--- Phase de pioche ---\n";
-    std::cout << "  1. Pioche Ressource (" << (jeu->ressourcesVides() ? "VIDE" : "Disponible") << ")\n";
-    std::cout << "  2. Pioche Dorure    (" << (jeu->doruresVides() ? "VIDE" : "Disponible") << ")\n";
+    std::cout << "\n=== PHASE DE PIOCHE ===\n";
+    afficherPioches();
 
-    int choixPioche = lireEntierBorne("Votre choix de pioche (1 ou 2) : ", 1, 2);
+    int choixPioche = lireEntierBorne("\nVotre choix de pioche (1 à 6) : ", 1, 6);
 
     try {
         return actionPiocher(indexJoueur, choixPioche);
@@ -265,6 +262,7 @@ bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
         return false;
     }
 }
+
 std::vector<Joueur*> Controleur::configurerJoueurs() {
     effacerConsole();
     std::cout << R"(
@@ -335,12 +333,42 @@ std::vector<Joueur*> Controleur::configurerJoueurs() {
     return joueurs;
 }
 
+void Controleur::afficherPioches() const {
+    if (jeu == nullptr) return;
+
+    auto afficherEmplacement = [](int num, const std::string& label, Carte* c) {
+        std::cout << "[" << num << "] " << label;
+        if (c == nullptr) {
+            std::cout << " : (Vide)\n";
+            return;
+        }
+        std::cout << " (Carte #" << c->getId() << ") :\n";
+        for (int ligne = 0; ligne < 3; ++ligne) {
+            std::cout << "    ";
+            c->afficher(ligne, std::cout);
+            std::cout << '\n';
+        }
+    };
+
+    std::cout << "\n--- PIOCHE RESSOURCE ---\n";
+    afficherEmplacement(1, "Ressource visible 1", jeu->getRessourceVisible(0));
+    afficherEmplacement(2, "Ressource visible 2", jeu->getRessourceVisible(1));
+    std::cout << "[3] Sommet de la pioche Ressource ("
+              << jeu->getNbCartesRessource() << " carte(s) restante(s))\n";
+
+    std::cout << "\n--- PIOCHE DORURE ---\n";
+    afficherEmplacement(4, "Dorure visible 1", jeu->getDorureVisible(0));
+    afficherEmplacement(5, "Dorure visible 2", jeu->getDorureVisible(1));
+    std::cout << "[6] Sommet de la pioche Dorure ("
+              << jeu->getNbCartesDorure() << " carte(s) restante(s))\n";
+}
 
 void Controleur::initialiserPartie() {
     std::cout << "Lancement de la partie..." << std::endl;
     std::cout << "=== INITIALISATION DE CODEX NATURALIS ===" << std::endl;
 
     jeu->melangerPioches();
+    jeu->initialiserCartesVisibles();
 
     for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
         Joueur& j = jeu->getJoueur(i);
@@ -418,18 +446,19 @@ bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
     Joueur& joueur = jeu->getJoueur(indexJoueur);
     Carte* nouvelleCarte = nullptr;
 
-    if (choixPioche == 1 && !jeu->ressourcesVides()) {
-        nouvelleCarte = jeu->piocherRessource();
-    }
-    else if (choixPioche == 2 && !jeu->doruresVides()) {
-        nouvelleCarte = jeu->piocherDorure();
-    }
-    else {
-        throw ExceptionRetry("Choix de pioche invalide ou pioche vide.");
+    switch (choixPioche) {
+        case 1: nouvelleCarte = jeu->prendreRessourceVisible(0); break;
+        case 2: nouvelleCarte = jeu->prendreRessourceVisible(1); break;
+        case 3: nouvelleCarte = jeu->piocherRessource();         break;
+        case 4: nouvelleCarte = jeu->prendreDorureVisible(0);    break;
+        case 5: nouvelleCarte = jeu->prendreDorureVisible(1);    break;
+        case 6: nouvelleCarte = jeu->piocherDorure();            break;
+        default:
+            throw ExceptionRetry("Choix de pioche invalide (veuillez saisir entre 1 et 6).");
     }
 
     if (nouvelleCarte == nullptr) {
-        throw ExceptionGrave("La pioche a retourné une carte nulle alors qu'elle n'était pas vide.");
+        throw ExceptionRetry("Cet emplacement ou cette pioche est vide. Choisissez-en un autre.");
     }
 
     try {
@@ -488,7 +517,7 @@ bool Controleur::jouerTour(unsigned int indexJoueur) {
     }
 
     // Une fois la carte posée, le joueur pioche si au moins une pioche n'est pas vide
-    if (!jeu->ressourcesVides() || !jeu->doruresVides()) {
+    if (!jeu->aucuneCarteAPiocher()) {
         bool piocheReussie = false;
         while (!piocheReussie) {
             piocheReussie = demanderEtPiocher(indexJoueur);

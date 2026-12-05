@@ -14,6 +14,7 @@ private:
     void afficherPlateau(const Joueur& joueur) const;
     void afficherMain(const Joueur& joueur) const;
     void afficherMenuTour(const Joueur& joueur) const;
+	void afficherPioches() const;
 
    	// Interactions utilisateur (saisie -> appel aux actions)
     bool demanderEtPoserCarte(unsigned int indexJoueur);
