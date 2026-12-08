@@ -43,7 +43,7 @@ public:
     void initialiser(Jeu& jeu);
     void jouerTour(Jeu& jeu);
     void ajouterRessource(Ressource ressource);
-    void ajouterPoints(unsigned int points);
+    void ajouterPoints(Jeu& jeu, unsigned int points);
 
     unsigned int getScore() const { return score; }
     Pion& getPion() { return pion; }

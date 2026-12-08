@@ -2,6 +2,7 @@
 #include "Jeu.h"
 #include <iostream>
 #include <unordered_set>
+#include <vector>
 
 Tybor::Tybor(NiveauTybor niveau)
     : pion(CouleurPion::Violet), niveau(niveau) {
@@ -25,9 +26,9 @@ void Tybor::ajouterRessource(Ressource ressource) {
     ++ressources[ressource];
 }
 
-void Tybor::ajouterPoints(unsigned int points) {
+void Tybor::ajouterPoints(Jeu& jeu, unsigned int points) {
     score += points;
-    pion.avancer(static_cast<int>(points));
+    jeu.getPisteScore().ajouterPoints(&pion, points);
 }
 
 void Tybor::initialiser(Jeu& jeu) {
@@ -35,29 +36,31 @@ void Tybor::initialiser(Jeu& jeu) {
 
     const unsigned int nombreCartes =
         niveau == NiveauTybor::Facile ? 2u : 4u;
-    std::unordered_set<Ressource> couleursFaciles;
+    std::unordered_set<Ressource> couleursPrises;
+    std::vector<Carte*> cartesInutilisees;
 
-    unsigned int tirees = 0;
-    unsigned int tentatives = 0;
-    while (tirees < nombreCartes
-           && !jeu.ressourcesVides()
-           && tentatives < nombreCartes * 20u) {
-        ++tentatives;
+    while (!jeu.ressourcesVides()
+           && couleursPrises.size() < nombreCartes) {
         Carte* carte = jeu.piocherRessource();
         CarteRessource* ressource = dynamic_cast<CarteRessource*>(carte);
-        if (ressource == nullptr) continue;
 
-        Ressource symbole = ressourceDeCouleur(ressource->getCouleur());
-        if (niveau == NiveauTybor::Facile
-            && couleursFaciles.find(symbole) != couleursFaciles.end()) {
-            jeu.ajouterCarteRessource(carte);
+        if (ressource == nullptr) {
+            if (carte != nullptr) cartesInutilisees.push_back(carte);
             continue;
         }
 
-        ressource->Retourner();
-        ajouterRessource(symbole);
-        couleursFaciles.insert(symbole);
-        ++tirees;
+        Ressource symbole = ressourceDeCouleur(ressource->getCouleur());
+        if (couleursPrises.find(symbole) == couleursPrises.end()) {
+            ressource->Retourner();
+            ajouterRessource(symbole);
+            couleursPrises.insert(symbole);
+        } else {
+            cartesInutilisees.push_back(carte);
+        }
+    }
+
+    for (Carte* carte : cartesInutilisees) {
+        jeu.ajouterCarteRessource(carte);
     }
 }
 
@@ -151,9 +154,9 @@ void Tybor::jouerTour(Jeu& jeu) {
             std::cout << "  Colonne " << (colonne + 1)
                       << ": Tybor défausse une carte dorure et gagne "
                       << dorure->getScore() << " points.\n";
-            ajouterPoints(dorure->getScore());
+            ajouterPoints(jeu, dorure->getScore());
             jeu.prendreDorureVisible(colonne);
-            jeu.verifierDeclenchementFinPourPion(pion);
+            jeu.verifierDeclenchementFin();
             continue;
         }
 

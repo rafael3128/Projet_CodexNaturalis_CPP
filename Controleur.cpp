@@ -385,7 +385,7 @@ void Controleur::initialiserPartie() {
 
     if (modeSolo && tybor != nullptr) {
         tybor->initialiser(*jeu);
-        jeu->ajouterPionPiste(&tybor->getPion());
+        jeu->getPisteScore().ajouterPion(&tybor->getPion());
         std::cout << "Tybor Kwelein entre dans la partie.\n";
         tybor->afficherRessources(std::cout);
     }
