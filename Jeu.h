@@ -132,15 +132,9 @@ public:
 
     // Déclenche le dernier tour si un joueur atteint >= 20 points
     void verifierDeclenchementFin() {
-        if (!dernierTourActif) {
-            for (unsigned int i = 0; i < nbJoueurs; ++i) {
-                if (joueurs[i] != nullptr &&
-                    (joueurs[i]->getScore() >= 20 || joueurs[i]->getPion().getPosition() >= 20)) {
-                    dernierTourActif = true;
-                    toursRestantsDernierTour = (nbJoueurs > 0) ? (nbJoueurs - 1) : 0;
-                    break;
-                }
-            }
+        if (!dernierTourActif && pisteScore.estFinDePartie()) {
+            dernierTourActif = true;
+            toursRestantsDernierTour = (nbJoueurs > 0) ? (nbJoueurs - 1) : 0;
         }
     }
 
@@ -249,6 +243,6 @@ public:
     }
 
     bool estTerminee() const {
-        return dernierTourAcheve || (ressourcesVides() && doruresVides());
+        return dernierTourAcheve || aucuneCarteAPiocher();
     }
 };

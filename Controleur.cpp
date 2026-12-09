@@ -263,7 +263,7 @@ bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
     }
 }
 
-std::vector<Joueur*> Controleur::configurerJoueurs() {
+std::vector<Joueur*> Controleur::configurerJoueurs(bool& modeSolo, NiveauTybor& niveau) {
     effacerConsole();
     std::cout << R"(
 ===============================================================
@@ -289,7 +289,20 @@ std::vector<Joueur*> Controleur::configurerJoueurs() {
     effacerConsole();
     std::cout << "=== CONFIGURATION DE LA PARTIE ===\n";
 
-    int nbJoueurs = lireEntierBorne("Nombre de joueurs (2 à 4) : ", 2, 4);
+    int choixMode = lireEntierBorne("Mode de jeu (1 = Solo contre Tybor, 2 = Multijoueur) : ", 1, 2);
+    modeSolo = (choixMode == 1);
+
+    if (modeSolo) {
+        int choixNiveau = lireEntierBorne(
+            "Difficulté (1 = Facile, 2 = Normal, 3 = Difficile) : ", 1, 3);
+        if (choixNiveau == 1) niveau = NiveauTybor::Facile;
+        else if (choixNiveau == 3) niveau = NiveauTybor::Difficile;
+        else niveau = NiveauTybor::Normal;
+    }
+
+    int nbJoueurs = modeSolo
+        ? 1
+        : lireEntierBorne("Nombre de joueurs (2 à 4) : ", 2, 4);
 
     std::vector<CouleurPion> couleursDisponibles = {
         CouleurPion::Rouge,
@@ -369,6 +382,13 @@ void Controleur::initialiserPartie() {
 
     jeu->melangerPioches();
     jeu->initialiserCartesVisibles();
+
+    if (modeSolo && tybor != nullptr) {
+        tybor->initialiser(*jeu);
+        jeu->getPisteScore().ajouterPion(&tybor->getPion());
+        std::cout << "Tybor Kwelein entre dans la partie.\n";
+        tybor->afficherRessources(std::cout);
+    }
 
     for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
         Joueur& j = jeu->getJoueur(i);
@@ -537,6 +557,11 @@ void Controleur::lancerBoucleDeJeu() {
                 return;
             }
 
+            if (modeSolo && tybor != nullptr) {
+                tybor->jouerTour(*jeu);
+                attendreEntree("Fin du tour de Tybor. Appuyez sur Entrée pour continuer...");
+            }
+
             if (!jeu->estTerminee()) {
                 jeu->changerJoueurCourant();
             }
@@ -558,10 +583,33 @@ void Controleur::calculerScoresFinaux() const {
         Joueur& j = jeu->getJoueur(i);
         std::cout << "Score final de " << j.getNom() << " : " << j.calculScoreFinal() << " pts" << std::endl;
     }
+
+    if (modeSolo && tybor != nullptr) {
+        std::cout << "Score final de Tybor Kwelein : "
+                  << tybor->getScore() << " pts (aucun objectif final)" << std::endl;
+    }
 }
 
 void Controleur::afficherGagnant() const {
     if (jeu->getNbJoueurs() == 0) return;
+
+    if (modeSolo && tybor != nullptr) {
+        Joueur& humain = jeu->getJoueur(0);
+        int scoreHumain = humain.calculScoreFinal();
+        int scoreTybor = static_cast<int>(tybor->getScore());
+
+        std::cout << "=== RESULTAT DU MODE SOLO ===" << std::endl;
+        if (scoreHumain > scoreTybor) {
+            std::cout << "- " << humain.getNom() << " gagne contre Tybor avec "
+                      << scoreHumain << " points contre " << scoreTybor << " !" << std::endl;
+        } else if (scoreHumain < scoreTybor) {
+            std::cout << "- Tybor Kwelein gagne avec " << scoreTybor
+                      << " points contre " << scoreHumain << " !" << std::endl;
+        } else {
+            std::cout << "- Egalite : " << scoreHumain << " points partout !" << std::endl;
+        }
+        return;
+    }
 
     int meilleurScore = jeu->getJoueur(0).calculScoreFinal();
     for (unsigned int i = 1; i < jeu->getNbJoueurs(); ++i) {

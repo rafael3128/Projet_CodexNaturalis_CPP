@@ -1,5 +1,6 @@
 #pragma once
 #include "Jeu.h"
+#include "Tybor.h"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -7,6 +8,8 @@
 class Controleur {
 private:
     Jeu* jeu;
+    bool modeSolo = false;
+    Tybor* tybor = nullptr;
 
 	// méthodes privés
 	// Affichages console
@@ -25,10 +28,11 @@ private:
 
 
 public:
-	static std::vector<Joueur*> configurerJoueurs();
-	Controleur(Jeu* j) : jeu(j) {}
+	static std::vector<Joueur*> configurerJoueurs(bool& modeSolo, NiveauTybor& niveau);
+	Controleur(Jeu* j, bool modeSolo = false, NiveauTybor niveau = NiveauTybor::Normal)
+        : jeu(j), modeSolo(modeSolo), tybor(modeSolo ? new Tybor(niveau) : nullptr) {}
 
-	~Controleur() = default;
+	~Controleur() { delete tybor; }
 
 	//Suppression de la copie
 

@@ -24,7 +24,9 @@ int main() {
     std::shuffle(departs.begin(), departs.end(), gen);
 
     // 2. Configuration interactive des joueurs
-    std::vector<Joueur*> joueurs = Controleur::configurerJoueurs();
+    bool modeSolo = false;
+    NiveauTybor niveau = NiveauTybor::Normal;
+    std::vector<Joueur*> joueurs = Controleur::configurerJoueurs(modeSolo, niveau);
     const unsigned int nbJoueurs = static_cast<unsigned int>(joueurs.size());
 
     // 3. Tirage des 2 objectifs communs (les 2 premiers après mélange)
@@ -50,7 +52,7 @@ int main() {
     }
 
     // 6. Lancement de la partie en console
-    Controleur controleur(&jeu);
+    Controleur controleur(&jeu, modeSolo, niveau);
     controleur.lancerBoucleDeJeu();
 
     // 7. Nettoyage mémoire propre
