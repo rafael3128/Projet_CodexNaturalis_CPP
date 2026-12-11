@@ -69,8 +69,9 @@ int main() {
         return EXIT_FAILURE;
     }
 
-    catch (const std::exception& e) {// a remplacer par ExceptionRetry ou ExceptionGrave selon le contexte
+    catch (const std::exception& e) {
         std::cerr << "Erreur : " << e.what() << std::endl;
+        return EXIT_FAILURE;
     }
 }
 
