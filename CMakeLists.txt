@@ -30,6 +30,8 @@ target_include_directories(LO21-CodexNaturalis PRIVATE
 add_executable(LO21-CodexNaturalis-Qt
     main_qt.cpp
     FenetrePrincipale.cpp
+    PlateauGraphique.cpp
+    PlateauGraphique.h
     ${MODELE_SOURCES}
 )
 
