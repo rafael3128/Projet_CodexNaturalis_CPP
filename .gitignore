@@ -69,3 +69,9 @@ Testing/
 
 # Exécutable compilé
 codex_naturalis
+
+# Fichiers de configuration locale de Qt Creator (NE JAMAIS COMMIT)
+*.user
+CMakeLists.txt.user*
+*.pro.user*
+*.autosave
