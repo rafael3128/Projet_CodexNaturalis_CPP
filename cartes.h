@@ -469,6 +469,15 @@ class CarteDepart : public CarteCoins {// Classe représentant une carte départ
   };
 };
 
+// Patron de fonction utilitaire pour libérer un vecteur de pointeurs alloués dynamiquement
+template <typename T>
+void libererVecteur(std::vector<T*>& vec) {
+    for (T* elem : vec) {
+        delete elem;
+    }
+    vec.clear();
+}
+
 //Prototypes des fonctions de construction des cartes
 std::vector<CarteObjectif*> ConstruireObjectif();
 std::vector<CarteDepart*> ConstruireDepart();

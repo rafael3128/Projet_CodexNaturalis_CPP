@@ -21,7 +21,7 @@ std::vector<CarteObjectif*> ConstruireObjectif() {
         cartes.push_back(new CarteObjectif(false, 15, 2, Condition::ressource, {Ressource::insecte, Ressource::insecte, Ressource::insecte}, {}, CodeSchema()));
         cartes.push_back(new CarteObjectif(false, 16, 2, Condition::ressource, {Ressource::animal, Ressource::animal, Ressource::animal}, {}, CodeSchema()));
     } catch (const ExceptionGrave& e) {
-        for (CarteObjectif* c : cartes) delete c;
+        libererVecteur(cartes);
         std::cerr << "Erreur lors de la construction des cartes objectif: " << e.getMessage() << std::endl;
         std::exit(EXIT_FAILURE);
     }
@@ -38,7 +38,7 @@ std::vector<CarteDepart*> ConstruireDepart() {
         cartes.push_back(new CarteDepart(21, {Coin(1,Etat::visible, Symbole::insecte), Coin(2,Etat::visible, Symbole::champignon), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::animal)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::animal,Symbole::insecte, Symbole::plante}, true, TypeCarte::depart, Couleur::gris));
         cartes.push_back(new CarteDepart(22, {Coin(1,Etat::visible, Symbole::champignon), Coin(2,Etat::visible, Symbole::animal), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::cache, Symbole::vide), Coin(4,Etat::cache, Symbole::vide)}, {Symbole::plante, Symbole::animal,Symbole::champignon}, true, TypeCarte::depart, Couleur::gris));
     } catch (const ExceptionGrave& e) {
-        for (CarteDepart* c : cartes) delete c;
+        libererVecteur(cartes);
         std::cerr << "Erreur lors de la construction des cartes départ: " << e.getMessage() << std::endl;
         std::exit(EXIT_FAILURE);
     }
@@ -89,7 +89,7 @@ std::vector<CarteRessource*> ConstruireRessource() {
         cartes.push_back(new CarteRessource(61, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::visible,Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
         cartes.push_back(new CarteRessource(62, {Coin(1,Etat::cache,Symbole::vide), Coin(2,Etat::visible,Symbole::insecte), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
     } catch (const ExceptionGrave& e) {
-        for (CarteRessource* c : cartes) delete c;
+        libererVecteur(cartes);
         std::cerr << "Erreur lors de la construction des cartes ressource: " << e.getMessage() << std::endl;
         std::exit(EXIT_FAILURE);
     }
@@ -140,7 +140,7 @@ std::vector<CarteDorure*> ConstruireDorure() {
         cartes.push_back(new CarteDorure(101, {Coin(1,Etat::cache,Symbole::vide), Coin(2,Etat::cache,Symbole::vide), Coin(3,Etat::visible,Symbole::plume), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 3, {{Ressource::insecte,3}}, ConditionScore::rien));
         cartes.push_back(new CarteDorure(102, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::cache,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 5, {{Ressource::insecte,5}}, ConditionScore::rien));
     } catch (const ExceptionGrave& e) {
-        for (CarteDorure* c : cartes) delete c;
+        libererVecteur(cartes);
         std::cerr << "Erreur lors de la construction des cartes dorure: " << e.getMessage() << std::endl;
         std::exit(EXIT_FAILURE);
     }
