@@ -39,6 +39,15 @@ public:
         return nullptr; // Retourne nullptr si le pion n'est pas trouvé
     }
 
+    const Pion* retrouverPion(CouleurPion couleur) const {
+        for (const Pion* pion : pions) {
+            if (pion != nullptr && pion->getCouleur() == couleur) {
+                return pion;
+            }
+        }
+        return nullptr;
+    }
+
     // Vérifier si la fin de partie est déclenchée (>= 20 points)
     bool estFinDePartie() const {
         for (const auto* pion : pions) {

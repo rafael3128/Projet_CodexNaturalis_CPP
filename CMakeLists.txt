@@ -37,8 +37,11 @@ add_executable(LO21-CodexNaturalis-Qt
     FenetrePrincipale.cpp
     PlateauGraphique.cpp
     PlateauGraphique.h
+    PisteScoreGraphique.cpp
+    PisteScoreGraphique.h
     cartesgraphiques.h
     cartesgraphiques.cpp
+    cartes/cartes.qrc
     ${MODELE_SOURCES}
 )
 

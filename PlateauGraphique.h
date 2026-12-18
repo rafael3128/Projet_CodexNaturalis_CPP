@@ -1,9 +1,12 @@
 #pragma once
 
 #include <QGraphicsView>
+#include <vector>
 
 class QGraphicsItem;
 class QGraphicsScene;
+class CarteCoinsGraphique;
+class Plateau;
 
 class PlateauGraphique : public QGraphicsView {
     Q_OBJECT
@@ -11,6 +14,7 @@ class PlateauGraphique : public QGraphicsView {
 public:
     explicit PlateauGraphique(QWidget* parent = nullptr);
 
+    void rafraichir(Plateau& plateau);
     void placerCarte(QGraphicsItem* carte, int x, int y);
     QPointF positionCase(int x, int y) const;
 
@@ -21,6 +25,7 @@ private:
     static constexpr int hauteurCarte = 120;
 
     QGraphicsScene* scene;
+    std::vector<CarteCoinsGraphique*> cartesAffichees;
 
     void dessinerGrille();
 };

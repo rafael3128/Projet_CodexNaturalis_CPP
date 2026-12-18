@@ -1,4 +1,6 @@
 #include "PlateauGraphique.h"
+#include "Plateau.h"
+#include "cartesgraphiques.h"
 
 #include <QGraphicsItem>
 #include <QGraphicsScene>
@@ -45,6 +47,26 @@ void PlateauGraphique::placerCarte(QGraphicsItem* carte, int x, int y) {
     scene->addItem(carte);
     carte->setPos(positionCase(x, y));
     carte->setZValue(1);
+}
+
+void PlateauGraphique::rafraichir(Plateau& plateau) {
+    for (CarteCoinsGraphique* carte : cartesAffichees) {
+        scene->removeItem(carte);
+        delete carte;
+    }
+    cartesAffichees.clear();
+
+    for (CarteCoins* carte : plateau) {
+        if (carte == nullptr) {
+            continue;
+        }
+
+        auto* carteGraphique = new CarteCoinsGraphique(carte);
+        cartesAffichees.push_back(carteGraphique);
+        placerCarte(carteGraphique, carte->getPosx(), carte->getPosy());
+    }
+
+    scene->setSceneRect(scene->itemsBoundingRect().adjusted(-20, -20, 20, 20));
 }
 
 QGraphicsScene* PlateauGraphique::getScene() const {
