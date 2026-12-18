@@ -13,6 +13,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets)
 set(MODELE_SOURCES
     cartes.cpp
     Controleur.cpp
+    Jeu.cpp
     joueur.cpp
     Plateau.cpp
     Tybor.cpp
