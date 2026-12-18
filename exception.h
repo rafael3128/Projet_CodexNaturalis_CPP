@@ -5,13 +5,13 @@
 #include <string>
 
 class Exception { // classe abstraite
-    private : 
+private:
     const std::string message;
 
-    Exception(const Exception&) = delete;
-    Exception& operator=(const Exception&) = delete;
-    public : 
+public:
     Exception(const std::string& msg) : message(msg) {}
+    Exception(const Exception&) = default;
+    virtual ~Exception() = default;
     virtual const std::string getMessage() const { return message; }
 };
 class ExceptionGrave : public Exception {// Exception qui arrête le programme (ex : une carte à un attribut erroné)

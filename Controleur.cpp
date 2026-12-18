@@ -1,6 +1,8 @@
 #include "Controleur.h"
-#include <limits>
+#include <algorithm>
 #include <cctype>
+#include <limits>
+#include <random>
 
 namespace {
     void effacerConsole() {
@@ -189,7 +191,8 @@ void Controleur::afficherMenuTour(const Joueur& joueur) const {
               << "  2. Afficher ma main et mes objectifs\n"
               << "  3. Afficher l'état global (piste de score & pioches)\n"
               << "  4. Consulter le plateau d'un autre joueur\n"
-              << "  5. Poser une carte\n";
+              << "  5. Poser une carte\n"
+              << "  0. Quitter la partie\n";
 }
 
 void Controleur::actionConsulterPlateauAdverse() const {
@@ -264,28 +267,6 @@ bool Controleur::demanderEtPiocher(unsigned int indexJoueur) {
 }
 
 std::vector<Joueur*> Controleur::configurerJoueurs(bool& modeSolo, NiveauTybor& niveau) {
-    effacerConsole();
-    std::cout << R"(
-===============================================================
-
-               ====   ===   ====   =====  =   =
-              =      =   =  =   =  =       = = 
-              =      =   =  =   =  ====     =  
-              =      =   =  =   =  =       = = 
-               ====   ===   ====   =====  =   =
-
-=   =   ===   =====  =   =  ====    ===   =      =====   ====
-==  =  =   =    =    =   =  =   =  =   =  =        =    =    
-= = =  =====    =    =   =  ====   =====  =        =     === 
-=  ==  =   =    =    =   =  =  =   =   =  =        =        =
-=   =  =   =    =     ===   =   =  =   =  =====  =====  ==== 
-
-===============================================================
-)" << std::endl;
-
-
-
-    attendreEntree();
     effacerConsole();
     std::cout << "=== CONFIGURATION DE LA PARTIE ===\n";
 
@@ -507,7 +488,7 @@ bool Controleur::jouerTour(unsigned int indexJoueur) {
     while (!cartePosee) {
         effacerConsole();
         afficherMenuTour(joueurActuel);
-        int choix = lireEntierBorne("Votre choix : ", 1, 5);
+        int choix = lireEntierBorne("Votre choix : ", 0, 5);
 
         effacerConsole();
         switch (choix) {
@@ -533,6 +514,11 @@ bool Controleur::jouerTour(unsigned int indexJoueur) {
                     attendreEntree();
                 }
                 break;
+            case 0:
+                if (lireConfirmation("Êtes-vous sûr de vouloir mettre la partie en pause et revenir à l'accueil ?")) {
+                    return false;
+                }
+                break;
         }
     }
 
@@ -546,15 +532,160 @@ bool Controleur::jouerTour(unsigned int indexJoueur) {
     attendreEntree("\nFin de votre tour. Appuyez sur Entrée pour passer au joueur suivant...");
     return true;
 }
-void Controleur::lancerBoucleDeJeu() {
-    try {
-        initialiserPartie();
+void Controleur::detruirePartie() {
+    delete tybor;
+    tybor = nullptr;
 
+    delete jeu;
+    jeu = nullptr;
+
+    for (Joueur* j : joueurs) delete j;
+    joueurs.clear();
+
+    for (CarteObjectif* c : objectifs) delete c;
+    objectifs.clear();
+
+    for (CarteDepart* c : departs) delete c;
+    departs.clear();
+
+    for (CarteRessource* c : ressources) delete c;
+    ressources.clear();
+
+    for (CarteDorure* c : dorures) delete c;
+    dorures.clear();
+
+    objectifsCommuns[0] = nullptr;
+    objectifsCommuns[1] = nullptr;
+    modeSolo = false;
+    partieEnCours = false;
+}
+
+void Controleur::creerNouvellePartie() {
+    detruirePartie();
+
+    // 1. Construction des 102 vraies cartes du jeu
+    objectifs = ConstruireObjectif();
+    departs = ConstruireDepart();
+    ressources = ConstruireRessource();
+    dorures = ConstruireDorure();
+
+    // Mélange des objectifs et des cartes départ
+    std::random_device rd;
+    std::mt19937 gen(rd());
+    std::shuffle(objectifs.begin(), objectifs.end(), gen);
+    std::shuffle(departs.begin(), departs.end(), gen);
+
+    // 2. Configuration interactive des joueurs
+    NiveauTybor niveau = NiveauTybor::Normal;
+    joueurs = configurerJoueurs(modeSolo, niveau);
+    const unsigned int nbJoueurs = static_cast<unsigned int>(joueurs.size());
+
+    // 3. Tirage des 2 objectifs communs (les 2 premiers après mélange)
+    objectifsCommuns[0] = objectifs[0];
+    objectifsCommuns[1] = objectifs[1];
+
+    // 4. Création de Jeu, de Tybor (si solo) et remplissage des 3 pioches
+    jeu = new Jeu(joueurs.data(), nbJoueurs, 0, objectifsCommuns, 2);
+    if (modeSolo) {
+        tybor = new Tybor(niveau);
+    }
+
+    for (CarteRessource* c : ressources) {
+        jeu->ajouterCarteRessource(c);
+    }
+    for (CarteDorure* c : dorures) {
+        jeu->ajouterCarteDorure(c);
+    }
+    for (std::size_t i = 2; i < objectifs.size(); ++i) {
+        jeu->ajouterCarteObjectif(objectifs[i]);
+    }
+
+    // 5. Pose d'une carte départ en (0, 0) sur le plateau de chaque joueur
+    for (unsigned int i = 0; i < nbJoueurs; ++i) {
+        joueurs[i]->getPlateau().poserCarte(departs[i], 0, 0);
+    }
+
+    // 6. Distribution initiale et choix des objectifs secrets
+    initialiserPartie();
+    partieEnCours = true;
+}
+
+int Controleur::afficherMenuAccueil() const {
+    effacerConsole();
+    std::cout << R"(
+===============================================================
+
+               ====   ===   ====   =====  =   =
+              =      =   =  =   =  =       = = 
+              =      =   =  =   =  ====     =  
+              =      =   =  =   =  =       = = 
+               ====   ===   ====   =====  =   =
+
+=   =   ===   =====  =   =  ====    ===   =      =====   ====
+==  =  =   =    =    =   =  =   =  =   =  =        =    =    
+= = =  =====    =    =   =  ====   =====  =        =     === 
+=  ==  =   =    =    =   =  =  =   =   =  =        =        =
+=   =  =   =    =     ===   =   =  =   =  =====  =====  ==== 
+
+===============================================================
+)" << std::endl;
+
+    if (partieEnCours) {
+        std::cout << " 1. Reprendre la partie en cours\n"
+                  << " 2. Démarrer une nouvelle partie\n"
+                  << " 0. Quitter le programme\n\n";
+        return lireEntierBorne("Votre choix : ", 0, 2);
+    }
+
+    std::cout << " 1. Nouvelle partie\n"
+              << " 0. Quitter le programme\n\n";
+    return lireEntierBorne("Votre choix : ", 0, 1);
+}
+
+void Controleur::lancerApplication() {
+    while (true) {
+        int choix = afficherMenuAccueil();
+
+        if (partieEnCours && choix == 1) {
+            // Reprendre la partie en cours sans rien réinitialiser
+            bool terminee = lancerBoucleDeJeu();
+            if (terminee) {
+                detruirePartie();
+            }
+        }
+        else if ((!partieEnCours && choix == 1) || (partieEnCours && choix == 2)) {
+            if (partieEnCours) {
+                if (!lireConfirmation("Une partie est déjà en cours. Voulez-vous vraiment l'abandonner pour en créer une nouvelle ?")) {
+                    continue;
+                }
+            }
+            creerNouvellePartie();
+            bool terminee = lancerBoucleDeJeu();
+            if (terminee) {
+                detruirePartie();
+            }
+        }
+        else if (choix == 0) {
+            if (partieEnCours) {
+                if (!lireConfirmation("Une partie est en cours. Voulez-vous vraiment quitter le programme ?")) {
+                    continue;
+                }
+            }
+            detruirePartie();
+            std::cout << "\nMerci d'avoir joué à Codex Naturalis !\n";
+            return;
+        }
+    }
+}
+
+bool Controleur::lancerBoucleDeJeu() {
+    if (jeu == nullptr) return true;
+
+    try {
         while (!jeu->estTerminee()) {
             bool continuer = jouerTour(jeu->getIndexJoueurCourant());
             if (!continuer) {
-                std::cout << "\nPartie interrompue par le joueur." << std::endl;
-                return;
+                return false; // Mise en pause : retour à l'accueil sans rien détruire
             }
 
             if (modeSolo && tybor != nullptr) {
@@ -566,11 +697,14 @@ void Controleur::lancerBoucleDeJeu() {
                 jeu->changerJoueurCourant();
             }
         }
+
         effacerConsole();
         std::cout << "\n========================================" << std::endl;
         std::cout << "FIN DE LA PARTIE ! CALCUL DES SCORES..." << std::endl;
         calculerScoresFinaux();
         afficherGagnant();
+        attendreEntree("\nAppuyez sur Entrée pour revenir à l'accueil...");
+        return true;
     }
     catch (const ExceptionGrave& e) {
         std::cerr << e.getMessage() << std::endl;

@@ -89,7 +89,7 @@ void Main::ajouter_carte_objectif_commun(CarteObjectif *c) {
         throw ExceptionGrave("Impossible d'ajouter une carte objectif commun vide.");
     }
     if (cartesObjectifsCommuns.size() >= 2) {
-        throw std::out_of_range("Il y a déjà 2 cartes objectifs communs.");
+        throw ExceptionGrave("Il y a déjà 2 cartes objectifs communs.");
     }
     cartesObjectifsCommuns.push_back(c);
 }
