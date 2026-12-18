@@ -1,14 +1,126 @@
 #include "Tybor.h"
 #include "Jeu.h"
+#include <array>
 #include <iostream>
 #include <unordered_set>
 #include <vector>
 
-Tybor::Tybor(NiveauTybor niveau)
-    : pion(CouleurPion::Violet), niveau(niveau) {
-    if (niveau == NiveauTybor::Difficile) {
-        pion.avancer(4);
+namespace {
+    // Exécute le choix de Tybor sur une colonne donnée du marché (0 = gauche, 1 = droite)
+    void jouerColonne(Tybor& tybor, Jeu& jeu, unsigned int colonne, bool bloquerObjectifs) {
+        CarteDorure* dorure = jeu.getDorureVisible(colonne);
+
+        if (dorure != nullptr && tybor.possedeLesRessources(dorure->getConditionPlacement())) {
+            std::cout << "  Colonne " << (colonne + 1)
+                      << ": Tybor défausse une carte dorure et gagne "
+                      << dorure->getScore() << " points.\n";
+            tybor.ajouterPoints(jeu, dorure->getScore());
+            jeu.prendreDorureVisible(colonne);
+            jeu.verifierDeclenchementFin();
+            return;
+        }
+
+        if (bloquerObjectifs && dorure != nullptr
+            && (dorure->getScore() == 5
+                || tybor.correspondAUnObjectifCommun(jeu, *dorure))) {
+            dorure->Retourner();
+            Ressource ressource = Tybor::ressourceDeCouleur(dorure->getCouleur());
+            tybor.ajouterRessource(ressource);
+            std::cout << "  Colonne " << (colonne + 1)
+                      << ": Tybor prend une carte dorure face verso ("
+                      << ressource << ").\n";
+            jeu.prendreDorureVisible(colonne);
+            return;
+        }
+
+        CarteRessource* ressource = jeu.getRessourceVisible(colonne);
+        if (ressource != nullptr) {
+            ressource->Retourner();
+            Ressource symbole = Tybor::ressourceDeCouleur(ressource->getCouleur());
+            tybor.ajouterRessource(symbole);
+            std::cout << "  Colonne " << (colonne + 1)
+                      << ": Tybor prend une carte ressource face verso ("
+                      << symbole << ").\n";
+            jeu.prendreRessourceVisible(colonne);
+        }
     }
+
+    // Évalue la priorité d'une colonne pour la stratégie Difficile
+    int evaluerPrioriteColonne(const Tybor& tybor, const Jeu& jeu, unsigned int colonne) {
+        CarteDorure* dorure = jeu.getDorureVisible(colonne);
+        if (dorure == nullptr) return 0;
+
+        if (tybor.possedeLesRessources(dorure->getConditionPlacement())) {
+            return 100 + static_cast<int>(dorure->getScore());
+        }
+        if (dorure->getScore() == 5) {
+            return 50;
+        }
+        if (tybor.correspondAUnObjectifCommun(jeu, *dorure)) {
+            return 40;
+        }
+        return 10;
+    }
+}
+
+// --- Implémentations des 3 stratégies concrètes ---
+
+void StrategieTyborFacile::executerTour(Tybor& tybor, Jeu& jeu) const {
+    for (unsigned int colonne = 0; colonne < 2; ++colonne) {
+        jouerColonne(tybor, jeu, colonne, false);
+    }
+}
+
+void StrategieTyborNormal::executerTour(Tybor& tybor, Jeu& jeu) const {
+    for (unsigned int colonne = 0; colonne < 2; ++colonne) {
+        jouerColonne(tybor, jeu, colonne, true);
+    }
+}
+
+void StrategieTyborDifficile::executerTour(Tybor& tybor, Jeu& jeu) const {
+    std::array<unsigned int, 2> ordre = { 0u, 1u };
+    if (evaluerPrioriteColonne(tybor, jeu, 1u) > evaluerPrioriteColonne(tybor, jeu, 0u)) {
+        ordre = { 1u, 0u };
+    }
+    for (unsigned int colonne : ordre) {
+        jouerColonne(tybor, jeu, colonne, true);
+    }
+}
+
+// --- Implémentation du contexte Tybor ---
+
+std::unique_ptr<StrategieTybor> Tybor::creerStrategie(NiveauTybor niveau) {
+    switch (niveau) {
+        case NiveauTybor::Facile:
+            return std::make_unique<StrategieTyborFacile>();
+        case NiveauTybor::Normal:
+            return std::make_unique<StrategieTyborNormal>();
+        case NiveauTybor::Difficile:
+            return std::make_unique<StrategieTyborDifficile>();
+    }
+    throw ExceptionGrave("Niveau de difficulté inconnu pour Tybor.");
+}
+
+Tybor::Tybor(NiveauTybor niveau)
+    : Tybor(creerStrategie(niveau)) {}
+
+Tybor::Tybor(std::unique_ptr<StrategieTybor> strat)
+    : pion(CouleurPion::Violet), strategie(std::move(strat)) {
+    if (strategie == nullptr) {
+        throw ExceptionGrave("La stratégie de Tybor ne peut pas être nulle.");
+    }
+    unsigned int scoreInit = strategie->getScoreInitial();
+    if (scoreInit > 0) {
+        score = scoreInit;
+        pion.avancer(static_cast<int>(scoreInit));
+    }
+}
+
+void Tybor::setStrategie(std::unique_ptr<StrategieTybor> nouvelleStrategie) {
+    if (nouvelleStrategie == nullptr) {
+        throw ExceptionGrave("Impossible d'affecter une stratégie nulle à Tybor.");
+    }
+    strategie = std::move(nouvelleStrategie);
 }
 
 Ressource Tybor::ressourceDeCouleur(Couleur couleur) {
@@ -28,14 +140,13 @@ void Tybor::ajouterRessource(Ressource ressource) {
 
 void Tybor::ajouterPoints(Jeu& jeu, unsigned int points) {
     score += points;
-    jeu.getPisteScore().ajouterPoints(&pion, points);
+    jeu.getPisteScore().ajouterPoints(&pion, static_cast<int>(points));
 }
 
 void Tybor::initialiser(Jeu& jeu) {
     ressources.clear();
 
-    const unsigned int nombreCartes =
-        niveau == NiveauTybor::Facile ? 2u : 4u;
+    const unsigned int nombreCartes = strategie->getNbCartesDepart();
     std::unordered_set<Ressource> couleursPrises;
     std::vector<CarteRessource*> cartesInutilisees;
 
@@ -65,8 +176,9 @@ bool Tybor::possedeLesRessources(
     const std::unordered_map<Ressource, int>& exigences
 ) const {
     for (const auto& [ressource, quantite] : exigences) {
-        const auto it = ressources.find(ressource);
-        if (it == ressources.end() || it->second < static_cast<unsigned int>(quantite)) {
+        auto it = ressources.find(ressource);
+        unsigned int possedees = (it != ressources.end()) ? it->second : 0u;
+        if (static_cast<int>(possedees) < quantite) {
             return false;
         }
     }
@@ -140,49 +252,9 @@ bool Tybor::correspondAUnObjectifCommun(
 }
 
 void Tybor::jouerTour(Jeu& jeu) {
-    std::cout << "\n=== Tour de Tybor Kwelein ===\n";
-
-    // Chaque colonne est traitée une fois : une carte visible de gauche,
-    // puis une carte visible de droite.
-    for (unsigned int colonne = 0; colonne < 2; ++colonne) {
-        CarteDorure* dorure = jeu.getDorureVisible(colonne);
-
-        if (dorure != nullptr && possedeLesRessources(dorure->getConditionPlacement())) {
-            std::cout << "  Colonne " << (colonne + 1)
-                      << ": Tybor défausse une carte dorure et gagne "
-                      << dorure->getScore() << " points.\n";
-            ajouterPoints(jeu, dorure->getScore());
-            jeu.prendreDorureVisible(colonne);
-            jeu.verifierDeclenchementFin();
-            continue;
-        }
-
-        if (dorure != nullptr
-            && (dorure->getScore() == 5
-                || correspondAUnObjectifCommun(jeu, *dorure))) {
-            dorure->Retourner();
-            Ressource ressource = ressourceDeCouleur(dorure->getCouleur());
-            ajouterRessource(ressource);
-            std::cout << "  Colonne " << (colonne + 1)
-                      << ": Tybor prend une carte dorure face verso ("
-                      << ressource << ").\n";
-            jeu.prendreDorureVisible(colonne);
-            continue;
-        }
-
-        CarteRessource* ressource = jeu.getRessourceVisible(colonne);
-
-        if (ressource != nullptr) {
-            ressource->Retourner();
-            Ressource symbole = ressourceDeCouleur(ressource->getCouleur());
-            ajouterRessource(symbole);
-            std::cout << "  Colonne " << (colonne + 1)
-                      << ": Tybor prend une carte ressource face verso ("
-                      << symbole << ").\n";
-            jeu.prendreRessourceVisible(colonne);
-        }
-    }
-
+    std::cout << "\n=== Tour de Tybor Kwelein (Stratégie "
+              << strategie->getNom() << ") ===\n";
+    strategie->executerTour(*this, jeu);
     afficherRessources(std::cout);
 }
 
@@ -195,5 +267,5 @@ void Tybor::afficherRessources(std::ostream& sortie) const {
         sortie << quantite << " " << ressource;
     }
     if (vide) sortie << "aucune";
-    sortie << " | Score : " << score << "\n";
+    sortie << "\n";
 }
