@@ -36,6 +36,7 @@ private:
     bool demanderEtPoserCarte(unsigned int indexJoueur);
     bool demanderEtPiocher(unsigned int indexJoueur);
     void actionConsulterPlateauAdverse() const;
+    void demanderEtPoserCarteDepart(Joueur& joueur, CarteDepart* carteDepart);
     void demanderEtChoisirObjectifSecret(Joueur& joueur);
 
 public:

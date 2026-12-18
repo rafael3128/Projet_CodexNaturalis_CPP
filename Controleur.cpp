@@ -105,6 +105,45 @@ namespace {
 
 }
 
+void Controleur::demanderEtPoserCarteDepart(Joueur& joueur, CarteDepart* carteDepart) {
+    if (carteDepart == nullptr) {
+        throw ExceptionGrave("Carte de départ nulle pour le joueur " + joueur.getNom());
+    }
+
+    effacerConsole();
+    std::cout << "=== CARTE DE DÉPART DE " << joueur.getNom()
+              << " (Carte #" << carteDepart->getId() << ") ===\n\n";
+
+    if (!carteDepart->getRecto()) {
+        carteDepart->Retourner();
+    }
+
+    std::cout << "Face RECTO (1) :\n";
+    for (int ligne = 0; ligne < 3; ++ligne) {
+        std::cout << "  ";
+        carteDepart->afficher(ligne, std::cout);
+        std::cout << '\n';
+    }
+
+    carteDepart->Retourner();
+    std::cout << "\nFace VERSO (0) :\n";
+    for (int ligne = 0; ligne < 3; ++ligne) {
+        std::cout << "  ";
+        carteDepart->afficher(ligne, std::cout);
+        std::cout << '\n';
+    }
+    carteDepart->Retourner(); // Remet sur Recto par défaut
+
+    bool recto = lireFaceRecto("\nSur quelle face voulez-vous poser votre carte de départ ?");
+    if (!recto) {
+        carteDepart->Retourner();
+    }
+
+    joueur.getPlateau().poserCarte(carteDepart, 0, 0);
+    std::cout << "Carte de départ posée en (0, 0) côté " << (recto ? "Recto" : "Verso") << " !\n";
+    attendreEntree("Appuyez sur Entrée pour continuer...");
+}
+
 void Controleur::demanderEtChoisirObjectifSecret(Joueur& joueur) {
     CarteObjectif* obj1 = jeu->piocherObjectif();
     CarteObjectif* obj2 = jeu->piocherObjectif();
@@ -385,6 +424,10 @@ void Controleur::initialiserPartie() {
                 j.getMain().ajouter_carte_main(jeu->piocherDorure());
             }
 
+            if (i < departs.size() && departs[i] != nullptr) {
+                demanderEtPoserCarteDepart(j, departs[i]);
+            }
+
             if (!jeu->objectifsVides()) {
                 demanderEtChoisirObjectifSecret(j);
             }
@@ -591,12 +634,7 @@ void Controleur::creerNouvellePartie() {
         jeu->ajouterCarteObjectif(objectifs[i]);
     }
 
-    // 5. Pose d'une carte départ en (0, 0) sur le plateau de chaque joueur
-    for (unsigned int i = 0; i < nbJoueurs; ++i) {
-        joueurs[i]->getPlateau().poserCarte(departs[i], 0, 0);
-    }
-
-    // 6. Distribution initiale et choix des objectifs secrets
+    // 5. Distribution initiale, pose des cartes départ et choix des objectifs secrets
     initialiserPartie();
     partieEnCours = true;
 }
