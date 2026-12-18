@@ -157,7 +157,7 @@ class Carte {// Classe abstraite représentant une carte
     unsigned int getId() const {return id;}
     bool getCoin() const {return coin;}
     // methode 
-    virtual void afficher(int ligne, std::ostream& f)=0;//virtuel 
+    virtual void afficher(int ligne, std::ostream& f) const = 0;//virtuel pur
 };
 
 //Définition du schema pour les cartes objectif de placement
@@ -227,7 +227,7 @@ class CarteObjectif : public Carte {// Classe représentant une carte objectif
   // destructeur
     ~CarteObjectif()=default;
   // methode
-    void afficher(int ligne, std::ostream& f) override { //affichage de la carte objectif dans le terminal => ligne puisqu'elle n'a pas de coins
+    void afficher(int ligne, std::ostream& f) const override { //affichage de la carte objectif dans le terminal => ligne puisqu'elle n'a pas de coins
       if (ligne!=-1) throw ExceptionGrave("Une carte objectif ne peut pas être placée");
       switch (TypeCondition) {
         case Condition::objet:
@@ -338,6 +338,10 @@ class CarteCoins : public Carte {// Classe abstraite représentant une carte ave
               return Symbole::vide;               
         }
       };
+
+    // Opération primitive du Template Method : chaque sous-classe fournit sa ligne centrale
+    virtual std::array<std::string, 3> getLigneCentrale() const = 0;
+
     // constructeur protégé (classe abstraite)
     CarteCoins(unsigned int i, TypeCarte t, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, Couleur co, bool c=true)
         : Carte(c,i), type(t), recto(true), coinsRecto(cr), coinsVerso(cv), couleur(co), placee(false), posx(0), posy(0) {
@@ -363,6 +367,32 @@ class CarteCoins : public Carte {// Classe abstraite représentant une carte ave
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
     void setPlacer() {if(placee==false) {placee=true;}}//maj de l'attribut placee lorsqu'une carte est placée sur le plateau
     void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw ExceptionGrave("La carte n'est pas placée sur le plateau");};}//maj de l'attribut position lorsqu'une carte est placée sur le plateau
+
+    // Design Pattern Template Method : fixe le squelette invariant de l'affichage console
+    void afficher(int ligne, std::ostream& f) const override final {
+      if (ligne < 0 || ligne > 2) {
+        throw ExceptionGrave("La ligne doit être entre 0 et 2");
+      }
+      const std::array<Coin, 4>& coins = getRecto() ? getCoinsRecto() : getCoinsVerso();
+      std::array<std::string, 3> ligneAffichee;
+      switch (ligne) {
+        case 0:
+          ligneAffichee = {coinToStr(coins[0]), "---", coinToStr(coins[1])};
+          break;
+        case 1:
+          ligneAffichee = getLigneCentrale();
+          break;
+        case 2:
+          ligneAffichee = {coinToStr(coins[2]), "---", coinToStr(coins[3])};
+          break;
+      }
+
+      f << DefinirCouleurTexte(getCouleur());
+      for (const auto& cellule : ligneAffichee) {
+        f << cellule;
+      }
+      f << "\033[0m";
+    }
       };
   
 
@@ -373,28 +403,13 @@ private :
   friend class CarteFactory;
 public :
   unsigned int getScore() const {return score;}
-  // methodes
-  void afficher(int ligne, std::ostream& f) override {//affichage de la carte ressource dans le terminal => en fonction de la ligne et un flux de sortie
-    if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
-    std::array<std::array<std::string, 3>, 3> carte;
-    if (getRecto()==true) {
-      carte = {{
-          {coinToStr(getCoinsRecto()[0]), "---",coinToStr(getCoinsRecto()[1])},
-          {"|    ",std::to_string(getScore()) +"  ", "    |"},
-          {coinToStr(getCoinsRecto()[2]), "---",coinToStr(getCoinsRecto()[3])}
-          }};}
-    else {
-      carte = {{
-          {coinToStr(getCoinsVerso()[0]), "---",coinToStr(getCoinsVerso()[1])},
-          {"|    ", symToStr(getRessourceCentrale()) + DefinirCouleurTexte(getCouleur()) + "", "    |"},
-          {coinToStr(getCoinsVerso()[2]), "---", coinToStr(getCoinsVerso()[3])}
-          }};;}
-    f << DefinirCouleurTexte(getCouleur());
-    for (const auto& row : carte[ligne]) {
-                  f << row;
-              };
-    f << "\033[0m"; // Réinitialisation de la couleur
-  }   
+protected :
+  std::array<std::string, 3> getLigneCentrale() const override {
+    if (getRecto()) {
+      return {"|    ", std::to_string(getScore()) + "  ", "    |"};
+    }
+    return {"|    ", symToStr(getRessourceCentrale()) + DefinirCouleurTexte(getCouleur()), "    |"};
+  }
 };
 
 
@@ -411,36 +426,20 @@ public :
   unsigned int getScore() const {return score;}
   std::unordered_map<Ressource, int> getConditionPlacement() const {return conditionPlacement;}
   ConditionScore getConditionScore() const {return conditionScore;}
-    void afficher(int ligne, std::ostream& f) override {
-    if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
-    std::array<std::array<std::string, 3>, 3> carte;
-    if (getRecto()==true) {
-       std::ostringstream centre;
-        if (score > 0) {
-            centre << score << "[" << conditionScore << "]";
-        }
-        for (const auto& [ressource, quantite] : conditionPlacement) {
-            centre << " " << quantite << ressource;
-        }
-      carte = {{
-          {coinToStr(getCoinsRecto()[0]), "---", coinToStr(getCoinsRecto()[1])},
-          {"|   ", centre.str() +DefinirCouleurTexte(getCouleur()), "   |"},
-          {coinToStr(getCoinsRecto()[2]), "---", coinToStr(getCoinsRecto()[3])}
-          }};
-        }
-    else {
-      carte = {{
-          {coinToStr(getCoinsVerso()[0]), "---", coinToStr(getCoinsVerso()[1])},
-          {"|   ", symToStr(getRessourceCentrale()) +DefinirCouleurTexte(getCouleur()), "   |"},
-          {coinToStr(getCoinsVerso()[2]), "---", coinToStr(getCoinsVerso()[3])}
-          }};
-        }
-    f << DefinirCouleurTexte(getCouleur());
-    for (const auto& row : carte[ligne]) {
-      f << row;
-    };
-    f << "\033[0m"; // Réinitialisation de la couleur
-  };
+protected :
+  std::array<std::string, 3> getLigneCentrale() const override {
+    if (getRecto()) {
+      std::ostringstream centre;
+      if (score > 0) {
+        centre << score << "[" << conditionScore << "]";
+      }
+      for (const auto& [ressource, quantite] : conditionPlacement) {
+        centre << " " << quantite << ressource;
+      }
+      return {"|   ", centre.str() + DefinirCouleurTexte(getCouleur()), "   |"};
+    }
+    return {"|   ", symToStr(getRessourceCentrale()) + DefinirCouleurTexte(getCouleur()), "   |"};
+  }
 };
 
 
@@ -453,28 +452,13 @@ class CarteDepart : public CarteCoins {// Classe représentant une carte départ
     friend class CarteFactory;
   public :
     std::array<Symbole, 3> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
-    void afficher(int ligne, std::ostream& f) override { if (ligne<0 || ligne>2) throw ExceptionGrave("La ligne doit être entre 0 et 2");
-        std::array<std::array<std::string, 3>, 3> carte;
-    if (getRecto()==true) {
-       carte  = {{
-          {coinToStr(getCoinsRecto()[0]), "---", coinToStr(getCoinsRecto()[1])},
-          {"|", "           ", "|"},
-          {coinToStr(getCoinsRecto()[2]), "---", coinToStr(getCoinsRecto()[3])}
-          }};
-        }
-    else {
-      carte = {{
-          {coinToStr(getCoinsVerso()[0]), "---", coinToStr(getCoinsVerso()[1])},
-          {"| ", "" + symToStr(symbolesCentrauxVerso[0]) +  symToStr(symbolesCentrauxVerso[1])+symToStr(symbolesCentrauxVerso[2])+"", " |"},
-          {coinToStr(getCoinsVerso()[2]), "---", coinToStr(getCoinsVerso()[3])}
-          }};
-        }
-          for (const auto& row : carte[ligne]) {
-                  f << row;  
-              };
-              f<<"\033[0m";
-
-  };
+  protected :
+    std::array<std::string, 3> getLigneCentrale() const override {
+      if (getRecto()) {
+        return {"|", "           ", "|"};
+      }
+      return {"| ", symToStr(symbolesCentrauxVerso[0]) + symToStr(symbolesCentrauxVerso[1]) + symToStr(symbolesCentrauxVerso[2]), " |"};
+    }
 };
 
 // Patron de fonction utilitaire pour libérer un vecteur de pointeurs alloués dynamiquement
