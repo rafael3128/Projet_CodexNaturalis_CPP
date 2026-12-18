@@ -11,9 +11,9 @@ private:
     Joueur** joueurs;
     unsigned int nbJoueurs;
 
-    Pioche piocheRessource;
-    Pioche piocheDorure;
-    Pioche piocheObjectif;
+    Pioche<CarteRessource> piocheRessource;
+    Pioche<CarteDorure> piocheDorure;
+    Pioche<CarteObjectif> piocheObjectif;
     std::array<Carte*, 2> ressourcesVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes de pioches
     std::array<Carte*, 2> doruresVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes
     PisteScore pisteScore;
@@ -40,9 +40,9 @@ public:
         unsigned int nbObj = 0)
         : joueurs(j),
         nbJoueurs(nb),
-        piocheRessource(40, TypePioche::RESSOURCES),
-        piocheDorure(40, TypePioche::DORURE),
-        piocheObjectif(16, TypePioche::OBJECTIFS),
+        piocheRessource(40),
+        piocheDorure(40),
+        piocheObjectif(16),
         pisteScore(),
         joueurCourant(jc),
         objectifsCommuns(objCommuns),
@@ -159,11 +159,11 @@ public:
         return getJoueurCourant();
     }
 
-    Carte* piocherRessource() {
+    CarteRessource* piocherRessource() {
         return piocheRessource.piocher();
     }
 
-    Carte* piocherDorure() {
+    CarteDorure* piocherDorure() {
         return piocheDorure.piocher();
     }
 
@@ -216,16 +216,16 @@ public:
     }
 
 
-    bool ajouterCarteRessource(Carte* c) {
+    bool ajouterCarteRessource(CarteRessource* c) {
         return piocheRessource.ajouterCarte(c);
     }
 
-    bool ajouterCarteDorure(Carte* c) {
+    bool ajouterCarteDorure(CarteDorure* c) {
         return piocheDorure.ajouterCarte(c);
     }
 
     CarteObjectif* piocherObjectif() {
-    return dynamic_cast<CarteObjectif*>(piocheObjectif.piocher());
+    return piocheObjectif.piocher();
     }
 
     bool objectifsVides() const {

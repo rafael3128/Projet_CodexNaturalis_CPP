@@ -37,15 +37,12 @@ void Tybor::initialiser(Jeu& jeu) {
     const unsigned int nombreCartes =
         niveau == NiveauTybor::Facile ? 2u : 4u;
     std::unordered_set<Ressource> couleursPrises;
-    std::vector<Carte*> cartesInutilisees;
+    std::vector<CarteRessource*> cartesInutilisees;
 
     while (!jeu.ressourcesVides()
            && couleursPrises.size() < nombreCartes) {
-        Carte* carte = jeu.piocherRessource();
-        CarteRessource* ressource = dynamic_cast<CarteRessource*>(carte);
-
+        CarteRessource* ressource = jeu.piocherRessource();
         if (ressource == nullptr) {
-            if (carte != nullptr) cartesInutilisees.push_back(carte);
             continue;
         }
 
@@ -55,11 +52,11 @@ void Tybor::initialiser(Jeu& jeu) {
             ajouterRessource(symbole);
             couleursPrises.insert(symbole);
         } else {
-            cartesInutilisees.push_back(carte);
+            cartesInutilisees.push_back(ressource);
         }
     }
 
-    for (Carte* carte : cartesInutilisees) {
+    for (CarteRessource* carte : cartesInutilisees) {
         jeu.ajouterCarteRessource(carte);
     }
 }

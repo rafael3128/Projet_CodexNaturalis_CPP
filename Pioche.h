@@ -1,29 +1,22 @@
 #pragma once
-#include "cartes.h"
 #include "exception.h"
 #include <random>
 #include <algorithm>
 
-enum class TypePioche {
-    RESSOURCES,
-    DORURE,
-    OBJECTIFS
-};
-
+template <typename T>
 class Pioche {
 private:
-    Carte** cartes;
+    T** cartes;
     unsigned int capacite;
     unsigned int nbCartes;
-    TypePioche type;
 
 public:
-    Pioche(unsigned int tailleMax, TypePioche t)
-        : cartes(nullptr), capacite(tailleMax), nbCartes(0), type(t) {
+    explicit Pioche(unsigned int tailleMax)
+        : cartes(nullptr), capacite(tailleMax), nbCartes(0) {
         if (capacite == 0) {
             throw ExceptionGrave("La capacité d'une pioche doit être strictement positive");
         }
-        cartes = new Carte * [capacite];
+        cartes = new T * [capacite];
         for (unsigned int i = 0; i < capacite; ++i) {
             cartes[i] = nullptr;
         }
@@ -37,7 +30,7 @@ public:
     Pioche(const Pioche&) = delete;
     Pioche& operator=(const Pioche&) = delete;
 
-    bool ajouterCarte(Carte* carte) {
+    bool ajouterCarte(T* carte) {
         if (carte == nullptr) {
             throw ExceptionGrave("Impossible d'ajouter une carte nulle dans la pioche");
         }
@@ -48,11 +41,11 @@ public:
         return true;
     }
 
-    Carte* piocher() {
+    T* piocher() {
         if (estVide()) {
             return nullptr;
         }
-        Carte* carteTiree = cartes[--nbCartes];
+        T* carteTiree = cartes[--nbCartes];
         cartes[nbCartes] = nullptr;
         return carteTiree;
     }
@@ -67,10 +60,6 @@ public:
 
     unsigned int getCapacite() const {
         return capacite;
-    }
-
-    TypePioche getType() const {
-        return type;
     }
 
     void melanger() {
