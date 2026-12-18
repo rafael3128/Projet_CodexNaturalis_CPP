@@ -14,8 +14,8 @@ private:
     Pioche<CarteRessource> piocheRessource;
     Pioche<CarteDorure> piocheDorure;
     Pioche<CarteObjectif> piocheObjectif;
-    std::array<Carte*, 2> ressourcesVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes de pioches
-    std::array<Carte*, 2> doruresVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes
+    std::array<CarteRessource*, 2> ressourcesVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes de pioches
+    std::array<CarteDorure*, 2> doruresVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes
     PisteScore pisteScore;
 
     unsigned int joueurCourant;
@@ -30,6 +30,14 @@ private:
         if (joueurs == nullptr || index >= nbJoueurs || joueurs[index] == nullptr) {
             throw ExceptionGrave("Index de joueur invalide ou joueur non initialisé dans Jeu");
         }
+    }
+
+    template <typename T>
+    T* prendreVisible(std::array<T*, 2>& visibles, Pioche<T>& pioche, unsigned int idx) {
+        if (idx >= visibles.size() || visibles[idx] == nullptr) return nullptr;
+        T* prise = visibles[idx];
+        visibles[idx] = pioche.estVide() ? nullptr : pioche.piocher();
+        return prise;
     }
 
 public:
@@ -183,11 +191,12 @@ public:
         }
     }
 
-    Carte* getRessourceVisible(unsigned int idx) const {
+
+    CarteRessource* getRessourceVisible(unsigned int idx) const {
         return (idx < 2) ? ressourcesVisibles[idx] : nullptr;
     }
 
-    Carte* getDorureVisible(unsigned int idx) const {
+    CarteDorure* getDorureVisible(unsigned int idx) const {
         return (idx < 2) ? doruresVisibles[idx] : nullptr;
     }
 
@@ -195,19 +204,15 @@ public:
     unsigned int getNbCartesDorure() const    { return piocheDorure.getNbCartes(); }
 
     // Prend une carte visible et la remplace automatiquement par le dessus de sa pioche
-    Carte* prendreRessourceVisible(unsigned int idx) {
-        if (idx >= 2 || ressourcesVisibles[idx] == nullptr) return nullptr;
-        Carte* prise = ressourcesVisibles[idx];
-        ressourcesVisibles[idx] = piocheRessource.estVide() ? nullptr : piocheRessource.piocher();
-        return prise;
+    CarteRessource* prendreRessourceVisible(unsigned int idx) {
+        return prendreVisible(ressourcesVisibles, piocheRessource, idx);
     }
 
-    Carte* prendreDorureVisible(unsigned int idx) {
-        if (idx >= 2 || doruresVisibles[idx] == nullptr) return nullptr;
-        Carte* prise = doruresVisibles[idx];
-        doruresVisibles[idx] = piocheDorure.estVide() ? nullptr : piocheDorure.piocher();
-        return prise;
+    CarteDorure* prendreDorureVisible(unsigned int idx) {
+        return prendreVisible(doruresVisibles, piocheDorure, idx);
     }
+
+
 
     bool aucuneCarteAPiocher() const {
         return ressourcesVides() && doruresVides()

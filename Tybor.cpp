@@ -145,7 +145,7 @@ void Tybor::jouerTour(Jeu& jeu) {
     // Chaque colonne est traitée une fois : une carte visible de gauche,
     // puis une carte visible de droite.
     for (unsigned int colonne = 0; colonne < 2; ++colonne) {
-        CarteDorure* dorure = dynamic_cast<CarteDorure*>(jeu.getDorureVisible(colonne));
+        CarteDorure* dorure = jeu.getDorureVisible(colonne);
 
         if (dorure != nullptr && possedeLesRessources(dorure->getConditionPlacement())) {
             std::cout << "  Colonne " << (colonne + 1)
@@ -170,8 +170,7 @@ void Tybor::jouerTour(Jeu& jeu) {
             continue;
         }
 
-        CarteRessource* ressource =
-            dynamic_cast<CarteRessource*>(jeu.getRessourceVisible(colonne));
+        CarteRessource* ressource = jeu.getRessourceVisible(colonne);
 
         if (ressource != nullptr) {
             ressource->Retourner();
