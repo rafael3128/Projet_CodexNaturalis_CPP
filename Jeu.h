@@ -11,11 +11,11 @@ private:
     Joueur** joueurs;
     unsigned int nbJoueurs;
 
-    Pioche piocheRessource;
-    Pioche piocheDorure;
-    Pioche piocheObjectif;
-    std::array<Carte*, 2> ressourcesVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes de pioches
-    std::array<Carte*, 2> doruresVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes
+    Pioche<CarteRessource> piocheRessource;
+    Pioche<CarteDorure> piocheDorure;
+    Pioche<CarteObjectif> piocheObjectif;
+    std::array<CarteRessource*, 2> ressourcesVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes de pioches
+    std::array<CarteDorure*, 2> doruresVisibles = { nullptr, nullptr }; // pour avoir acces au deux cartes
     PisteScore pisteScore;
 
     unsigned int joueurCourant;
@@ -32,6 +32,14 @@ private:
         }
     }
 
+    template <typename T>
+    T* prendreVisible(std::array<T*, 2>& visibles, Pioche<T>& pioche, unsigned int idx) {
+        if (idx >= visibles.size() || visibles[idx] == nullptr) return nullptr;
+        T* prise = visibles[idx];
+        visibles[idx] = pioche.estVide() ? nullptr : pioche.piocher();
+        return prise;
+    }
+
 public:
     Jeu(Joueur** j,
         unsigned int nb,
@@ -40,9 +48,9 @@ public:
         unsigned int nbObj = 0)
         : joueurs(j),
         nbJoueurs(nb),
-        piocheRessource(40, TypePioche::RESSOURCES),
-        piocheDorure(40, TypePioche::DORURE),
-        piocheObjectif(16, TypePioche::OBJECTIFS),
+        piocheRessource(40),
+        piocheDorure(40),
+        piocheObjectif(16),
         pisteScore(),
         joueurCourant(jc),
         objectifsCommuns(objCommuns),
@@ -159,11 +167,11 @@ public:
         return getJoueurCourant();
     }
 
-    Carte* piocherRessource() {
+    CarteRessource* piocherRessource() {
         return piocheRessource.piocher();
     }
 
-    Carte* piocherDorure() {
+    CarteDorure* piocherDorure() {
         return piocheDorure.piocher();
     }
 
@@ -183,11 +191,12 @@ public:
         }
     }
 
-    Carte* getRessourceVisible(unsigned int idx) const {
+
+    CarteRessource* getRessourceVisible(unsigned int idx) const {
         return (idx < 2) ? ressourcesVisibles[idx] : nullptr;
     }
 
-    Carte* getDorureVisible(unsigned int idx) const {
+    CarteDorure* getDorureVisible(unsigned int idx) const {
         return (idx < 2) ? doruresVisibles[idx] : nullptr;
     }
 
@@ -195,19 +204,15 @@ public:
     unsigned int getNbCartesDorure() const    { return piocheDorure.getNbCartes(); }
 
     // Prend une carte visible et la remplace automatiquement par le dessus de sa pioche
-    Carte* prendreRessourceVisible(unsigned int idx) {
-        if (idx >= 2 || ressourcesVisibles[idx] == nullptr) return nullptr;
-        Carte* prise = ressourcesVisibles[idx];
-        ressourcesVisibles[idx] = piocheRessource.estVide() ? nullptr : piocheRessource.piocher();
-        return prise;
+    CarteRessource* prendreRessourceVisible(unsigned int idx) {
+        return prendreVisible(ressourcesVisibles, piocheRessource, idx);
     }
 
-    Carte* prendreDorureVisible(unsigned int idx) {
-        if (idx >= 2 || doruresVisibles[idx] == nullptr) return nullptr;
-        Carte* prise = doruresVisibles[idx];
-        doruresVisibles[idx] = piocheDorure.estVide() ? nullptr : piocheDorure.piocher();
-        return prise;
+    CarteDorure* prendreDorureVisible(unsigned int idx) {
+        return prendreVisible(doruresVisibles, piocheDorure, idx);
     }
+
+
 
     bool aucuneCarteAPiocher() const {
         return ressourcesVides() && doruresVides()
@@ -216,16 +221,16 @@ public:
     }
 
 
-    bool ajouterCarteRessource(Carte* c) {
+    bool ajouterCarteRessource(CarteRessource* c) {
         return piocheRessource.ajouterCarte(c);
     }
 
-    bool ajouterCarteDorure(Carte* c) {
+    bool ajouterCarteDorure(CarteDorure* c) {
         return piocheDorure.ajouterCarte(c);
     }
 
     CarteObjectif* piocherObjectif() {
-    return dynamic_cast<CarteObjectif*>(piocheObjectif.piocher());
+    return piocheObjectif.piocher();
     }
 
     bool objectifsVides() const {

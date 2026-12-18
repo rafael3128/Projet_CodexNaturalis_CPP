@@ -539,20 +539,11 @@ void Controleur::detruirePartie() {
     delete jeu;
     jeu = nullptr;
 
-    for (Joueur* j : joueurs) delete j;
-    joueurs.clear();
-
-    for (CarteObjectif* c : objectifs) delete c;
-    objectifs.clear();
-
-    for (CarteDepart* c : departs) delete c;
-    departs.clear();
-
-    for (CarteRessource* c : ressources) delete c;
-    ressources.clear();
-
-    for (CarteDorure* c : dorures) delete c;
-    dorures.clear();
+    libererVecteur(joueurs);
+    libererVecteur(objectifs);
+    libererVecteur(departs);
+    libererVecteur(ressources);
+    libererVecteur(dorures);
 
     objectifsCommuns[0] = nullptr;
     objectifsCommuns[1] = nullptr;

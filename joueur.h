@@ -16,7 +16,6 @@
 class Plateau;
 class Carte;
 class Main;
-class Pioche;
 class CarteObjectif;
 class Pion;
 
@@ -86,7 +85,6 @@ class Main{
 
         // méthodes
         void ajouter_carte_main(Carte *c );
-        void main_depart(Pioche& pioche);
         const Carte* retirer_carte_main(int indice);
 
         void ajouter_carte_objectif_commun(CarteObjectif *c);

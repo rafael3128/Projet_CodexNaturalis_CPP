@@ -37,15 +37,12 @@ void Tybor::initialiser(Jeu& jeu) {
     const unsigned int nombreCartes =
         niveau == NiveauTybor::Facile ? 2u : 4u;
     std::unordered_set<Ressource> couleursPrises;
-    std::vector<Carte*> cartesInutilisees;
+    std::vector<CarteRessource*> cartesInutilisees;
 
     while (!jeu.ressourcesVides()
            && couleursPrises.size() < nombreCartes) {
-        Carte* carte = jeu.piocherRessource();
-        CarteRessource* ressource = dynamic_cast<CarteRessource*>(carte);
-
+        CarteRessource* ressource = jeu.piocherRessource();
         if (ressource == nullptr) {
-            if (carte != nullptr) cartesInutilisees.push_back(carte);
             continue;
         }
 
@@ -55,11 +52,11 @@ void Tybor::initialiser(Jeu& jeu) {
             ajouterRessource(symbole);
             couleursPrises.insert(symbole);
         } else {
-            cartesInutilisees.push_back(carte);
+            cartesInutilisees.push_back(ressource);
         }
     }
 
-    for (Carte* carte : cartesInutilisees) {
+    for (CarteRessource* carte : cartesInutilisees) {
         jeu.ajouterCarteRessource(carte);
     }
 }
@@ -148,7 +145,7 @@ void Tybor::jouerTour(Jeu& jeu) {
     // Chaque colonne est traitée une fois : une carte visible de gauche,
     // puis une carte visible de droite.
     for (unsigned int colonne = 0; colonne < 2; ++colonne) {
-        CarteDorure* dorure = dynamic_cast<CarteDorure*>(jeu.getDorureVisible(colonne));
+        CarteDorure* dorure = jeu.getDorureVisible(colonne);
 
         if (dorure != nullptr && possedeLesRessources(dorure->getConditionPlacement())) {
             std::cout << "  Colonne " << (colonne + 1)
@@ -173,8 +170,7 @@ void Tybor::jouerTour(Jeu& jeu) {
             continue;
         }
 
-        CarteRessource* ressource =
-            dynamic_cast<CarteRessource*>(jeu.getRessourceVisible(colonne));
+        CarteRessource* ressource = jeu.getRessourceVisible(colonne);
 
         if (ressource != nullptr) {
             ressource->Retourner();

@@ -61,12 +61,7 @@ void Main::ajouter_carte_main(Carte *c ){
     }
 }
 
-void Main::main_depart(Pioche& pioche) {
-    while (nbCarte < maxCarte) {
-        Carte* nouvelleCarte = pioche.piocher();
-        ajouter_carte_main(nouvelleCarte);
-    }
-}
+
 
 const Carte* Main::retirer_carte_main(int indice){
     if (indice < 0 || indice >= nbCarte)
