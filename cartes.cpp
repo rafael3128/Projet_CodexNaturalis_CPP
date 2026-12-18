@@ -1,7 +1,6 @@
 #include "cartes.h"
-#include <cstdlib> // pour la fin forcée
 
-std::vector<CarteObjectif*> ConstruireObjectif() {
+std::vector<CarteObjectif*> CarteFactory::creerObjectifs() {
     std::vector<CarteObjectif*> cartes;
     try {
         cartes.push_back(new CarteObjectif(false, 1, 3, Condition::objet, {}, {Objet::plume, Objet::encre, Objet::parchemin}, CodeSchema()));
@@ -20,15 +19,14 @@ std::vector<CarteObjectif*> ConstruireObjectif() {
         cartes.push_back(new CarteObjectif(false, 14, 2, Condition::ressource, {Ressource::plante, Ressource::plante, Ressource::plante}, {}, CodeSchema()));
         cartes.push_back(new CarteObjectif(false, 15, 2, Condition::ressource, {Ressource::insecte, Ressource::insecte, Ressource::insecte}, {}, CodeSchema()));
         cartes.push_back(new CarteObjectif(false, 16, 2, Condition::ressource, {Ressource::animal, Ressource::animal, Ressource::animal}, {}, CodeSchema()));
-    } catch (const ExceptionGrave& e) {
+    } catch (const ExceptionGrave&) {
         libererVecteur(cartes);
-        std::cerr << "Erreur lors de la construction des cartes objectif: " << e.getMessage() << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw;
     }
     return cartes;
 }
 
-std::vector<CarteDepart*> ConstruireDepart() {
+std::vector<CarteDepart*> CarteFactory::creerDeparts() {
     std::vector<CarteDepart*> cartes;
     try {
         cartes.push_back(new CarteDepart(17, {Coin(1,Etat::visible, Symbole::champignon), Coin(2,Etat::visible, Symbole::plante), Coin(3,Etat::visible, Symbole::insecte), Coin(4,Etat::visible, Symbole::animal)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::plante), Coin(3,Etat::visible, Symbole::insecte), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::plante,Symbole::vide,Symbole::vide}, true, TypeCarte::depart, Couleur::gris));
@@ -37,15 +35,14 @@ std::vector<CarteDepart*> ConstruireDepart() {
         cartes.push_back(new CarteDepart(20, {Coin(1,Etat::visible, Symbole::plante), Coin(2,Etat::visible, Symbole::insecte), Coin(3,Etat::visible, Symbole::animal), Coin(4,Etat::visible, Symbole::champignon)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::animal,Symbole::insecte, Symbole::vide}, true, TypeCarte::depart, Couleur::gris));
         cartes.push_back(new CarteDepart(21, {Coin(1,Etat::visible, Symbole::insecte), Coin(2,Etat::visible, Symbole::champignon), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::animal)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::animal,Symbole::insecte, Symbole::plante}, true, TypeCarte::depart, Couleur::gris));
         cartes.push_back(new CarteDepart(22, {Coin(1,Etat::visible, Symbole::champignon), Coin(2,Etat::visible, Symbole::animal), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::cache, Symbole::vide), Coin(4,Etat::cache, Symbole::vide)}, {Symbole::plante, Symbole::animal,Symbole::champignon}, true, TypeCarte::depart, Couleur::gris));
-    } catch (const ExceptionGrave& e) {
+    } catch (const ExceptionGrave&) {
         libererVecteur(cartes);
-        std::cerr << "Erreur lors de la construction des cartes départ: " << e.getMessage() << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw;
     }
     return cartes;
 }
 
-std::vector<CarteRessource*> ConstruireRessource() {
+std::vector<CarteRessource*> CarteFactory::creerRessources() {
     std::vector<CarteRessource*> cartes;
     try {
         cartes.push_back(new CarteRessource(23, {Coin(1,Etat::visible,Symbole::champignon), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::champignon), Coin(4,Etat::cache,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::rouge, 0));
@@ -88,15 +85,14 @@ std::vector<CarteRessource*> ConstruireRessource() {
         cartes.push_back(new CarteRessource(60, {Coin(1,Etat::visible,Symbole::insecte), Coin(2,Etat::cache,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
         cartes.push_back(new CarteRessource(61, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::visible,Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
         cartes.push_back(new CarteRessource(62, {Coin(1,Etat::cache,Symbole::vide), Coin(2,Etat::visible,Symbole::insecte), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
-    } catch (const ExceptionGrave& e) {
+    } catch (const ExceptionGrave&) {
         libererVecteur(cartes);
-        std::cerr << "Erreur lors de la construction des cartes ressource: " << e.getMessage() << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw;
     }
     return cartes;
 }
 
-std::vector<CarteDorure*> ConstruireDorure() {
+std::vector<CarteDorure*> CarteFactory::creerDorures() {
     std::vector<CarteDorure*> cartes;
     try {
         cartes.push_back(new CarteDorure(63, {Coin(1,Etat::cache,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::plume)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::rouge, 1, {{Ressource::champignon,2},{Ressource::animal,1}}, ConditionScore::plume));
@@ -139,10 +135,9 @@ std::vector<CarteDorure*> ConstruireDorure() {
         cartes.push_back(new CarteDorure(100, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::parchemin), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::cache,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 3, {{Ressource::insecte,3}}, ConditionScore::rien));
         cartes.push_back(new CarteDorure(101, {Coin(1,Etat::cache,Symbole::vide), Coin(2,Etat::cache,Symbole::vide), Coin(3,Etat::visible,Symbole::plume), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 3, {{Ressource::insecte,3}}, ConditionScore::rien));
         cartes.push_back(new CarteDorure(102, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::cache,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 5, {{Ressource::insecte,5}}, ConditionScore::rien));
-    } catch (const ExceptionGrave& e) {
+    } catch (const ExceptionGrave&) {
         libererVecteur(cartes);
-        std::cerr << "Erreur lors de la construction des cartes dorure: " << e.getMessage() << std::endl;
-        std::exit(EXIT_FAILURE);
+        throw;
     }
     return cartes;
 }

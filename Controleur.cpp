@@ -597,11 +597,11 @@ void Controleur::detruirePartie() {
 void Controleur::creerNouvellePartie() {
     detruirePartie();
 
-    // 1. Construction des 102 vraies cartes du jeu
-    objectifs = ConstruireObjectif();
-    departs = ConstruireDepart();
-    ressources = ConstruireRessource();
-    dorures = ConstruireDorure();
+    // 1. Construction des 102 vraies cartes du jeu via CarteFactory
+    objectifs  = CarteFactory::creerObjectifs();
+    departs    = CarteFactory::creerDeparts();
+    ressources = CarteFactory::creerRessources();
+    dorures    = CarteFactory::creerDorures();
 
     // Mélange des objectifs et des cartes départ
     std::random_device rd;
