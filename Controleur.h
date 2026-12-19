@@ -64,4 +64,23 @@ public:
     // Fin de partie
     void calculerScoresFinaux() const;
     void afficherGagnant() const;
+    
+    
+    // API non bloquante pour l'interface Qt
+    bool aPartieEnCours() const { return partieEnCours && jeu != nullptr; }
+    bool estModeSolo() const { return modeSolo; }
+    Jeu* getJeu() { return jeu; }
+    const Jeu* getJeu() const { return jeu; }
+    Tybor* getTybor() { return tybor; }
+    const Tybor* getTybor() const { return tybor; }
+    const std::vector<CarteDepart*>& getDeparts() const { return departs; }
+    CarteObjectif* getObjectifCommun(int index) const {
+        return (index == 0 || index == 1) ? objectifsCommuns[index] : nullptr;
+    }
+
+    void preparerPartieQt(bool solo,
+        NiveauTybor niveau,
+        const std::vector<std::pair<std::string, CouleurPion>>& specs);
+    void terminerPartieQt() { detruirePartie(); }
+
 };
