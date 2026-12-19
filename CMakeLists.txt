@@ -38,6 +38,10 @@ add_executable(LO21-CodexNaturalis-Qt
     FenetrePrincipale.cpp
     PlateauGraphique.cpp
     PlateauGraphique.h
+    MenuDemarrageWidget.cpp
+    MenuDemarrageWidget.h
+    PiocheWidget.cpp
+    PiocheWidget.h
     PisteScoreGraphique.cpp
     PisteScoreGraphique.h
     cartesgraphiques.h
