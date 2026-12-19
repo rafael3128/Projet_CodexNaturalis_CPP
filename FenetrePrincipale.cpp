@@ -79,6 +79,6 @@ void FenetrePrincipale::demarrerNouvellePartiePlaceholder() {
     QMessageBox::information(
         this,
         "Nouvelle partie",
-        "Transition UI prête. Le branchement réel avec Controleur/Jeu arrive à l'étape 5."
+        "Transition UI prête."
     );
 }
