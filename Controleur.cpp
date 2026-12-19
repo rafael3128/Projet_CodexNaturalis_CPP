@@ -789,6 +789,7 @@ void Controleur::afficherGagnant() const {
             std::cout << "- " << j.getNom() << " avec " << meilleurScore << " points !" << std::endl;
         }
     }
+}
 
 void Controleur::preparerPartieQt(
     bool solo,
@@ -870,4 +871,4 @@ void Controleur::preparerPartieQt(
     partieEnCours = true;
 }
     
-}
+
