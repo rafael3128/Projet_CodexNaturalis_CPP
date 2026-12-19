@@ -11,13 +11,18 @@ CarteCoinsGraphique::CarteCoinsGraphique(CarteCoins* carte, QGraphicsItem* paren
 }
 
 void CarteCoinsGraphique::retourner() {
+    if(cartecoins == nullptr){
+        return;
+    }
     cartecoins->Retourner();
     majImage();
 }
 
 void CarteCoinsGraphique::majImage() {
     QString chemin;
-
+     if(cartecoins == nullptr){
+        return;
+    }
     if (cartecoins->getRecto()) {
         chemin = QString(":/cartes/recto/%1_recto.png").arg(cartecoins->getId());
     } else if (cartecoins->getType() == TypeCarte::depart) {
@@ -57,6 +62,9 @@ CarteObjectifGraphique::CarteObjectifGraphique(CarteObjectif* carte, QGraphicsIt
 }
 
 void CarteObjectifGraphique::majImage() {
+    if(carteobjectif == nullptr){
+        return;
+    }
     const QString chemin = QString(":/cartes/recto/%1.recto.png").arg(carteobjectif->getId());
 
     QPixmap pix(chemin);
