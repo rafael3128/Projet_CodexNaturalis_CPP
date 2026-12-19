@@ -789,4 +789,85 @@ void Controleur::afficherGagnant() const {
             std::cout << "- " << j.getNom() << " avec " << meilleurScore << " points !" << std::endl;
         }
     }
+
+void Controleur::preparerPartieQt(
+    bool solo,
+    NiveauTybor niveau,
+    const std::vector<std::pair<std::string, CouleurPion>>& specs) {
+    detruirePartie();
+
+    objectifs  = CarteFactory::creerObjectifs();
+    departs    = CarteFactory::creerDeparts();
+    ressources = CarteFactory::creerRessources();
+    dorures    = CarteFactory::creerDorures();
+
+    std::random_device rd;
+    std::mt19937 gen(rd());
+    std::shuffle(objectifs.begin(), objectifs.end(), gen);
+    std::shuffle(departs.begin(), departs.end(), gen);
+
+    modeSolo = solo;
+    joueurs.clear();
+    joueurs.reserve(specs.size());
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        joueurs.push_back(new Joueur(i + 1, specs[i].first, specs[i].second));
+    }
+
+    objectifsCommuns[0] = objectifs[0];
+    objectifsCommuns[1] = objectifs[1];
+
+    jeu = new Jeu(joueurs.data(),
+                  static_cast<unsigned int>(joueurs.size()),
+                  0,
+                  objectifsCommuns,
+                  2);
+
+    if (modeSolo) {
+        tybor = new Tybor(niveau);
+    }
+
+    for (CarteRessource* c : ressources) jeu->ajouterCarteRessource(c);
+    for (CarteDorure* c : dorures)       jeu->ajouterCarteDorure(c);
+    for (std::size_t i = 2; i < objectifs.size(); ++i) {
+        jeu->ajouterCarteObjectif(objectifs[i]);
+    }
+
+    jeu->melangerPioches();
+    jeu->initialiserCartesVisibles();
+
+    if (modeSolo && tybor != nullptr) {
+        tybor->initialiser(*jeu);
+        jeu->getPisteScore().ajouterPion(&tybor->getPion());
+    }
+
+    for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
+        Joueur& j = jeu->getJoueur(i);
+        if (!jeu->ressourcesVides()) j.getMain().ajouter_carte_main(jeu->piocherRessource());
+        if (!jeu->ressourcesVides()) j.getMain().ajouter_carte_main(jeu->piocherRessource());
+        if (!jeu->doruresVides())   j.getMain().ajouter_carte_main(jeu->piocherDorure());
+
+        if (i < departs.size() && departs[i] != nullptr) {
+            CarteDepart* dep = departs[i];
+            if (!dep->getRecto()) dep->Retourner();
+            j.getPlateau().poserCarte(dep, 0, 0);
+        }
+
+        if (!jeu->objectifsVides()) {
+            CarteObjectif* secret = jeu->piocherObjectif();
+            if (secret != nullptr) {
+                j.getMain().ajouter_carte_objectif_secret(secret);
+            }
+        }
+
+        for (unsigned int k = 0; k < jeu->getNbObjectifsCommuns() && k < 2; ++k) {
+            CarteObjectif* objCommun = jeu->getObjectifCommun(k);
+            if (objCommun != nullptr) {
+                j.getMain().ajouter_carte_objectif_commun(objCommun);
+            }
+        }
+    }
+
+    partieEnCours = true;
+}
+    
 }
