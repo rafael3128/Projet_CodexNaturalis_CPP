@@ -88,7 +88,7 @@ inline std::ostream& operator<<(std::ostream& os, Objet o) {// Affichage des obj
         case Objet::plume: return os << "Plume";
         case Objet::encre: return os << "Encre";
         case Objet::parchemin: return os << "Parchemin";
-        break;
+        default:            return os << "Inconnu";
     }
 }
 
