@@ -9,6 +9,7 @@
 #include <QComboBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
 #include <QPushButton>
 #include <QSpinBox>
@@ -16,8 +17,21 @@
 #include <QTabWidget>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <algorithm>
 #include <array>
 #include <sstream>
+
+namespace {
+    QString nomCouleurPionQt(CouleurPion c) {
+        switch (c) {
+            case CouleurPion::Rouge:  return "Rouge";
+            case CouleurPion::Bleu:   return "Bleu";
+            case CouleurPion::Vert:   return "Vert";
+            case CouleurPion::Violet: return "Violet";
+        }
+        return "Inconnu";
+    }
+}
 
 FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     : QMainWindow(parent) {
@@ -30,8 +44,8 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     menuAccueil = new MenuDemarrageWidget(pileEcrans);
     pileEcrans->addWidget(menuAccueil);
 
-    // Index 1 : Configuration de partie
-    auto* pageConfig = new QWidget(pileEcrans);
+    // Index 1 : Configuration de partie (mode et nombre de joueurs)
+    pageConfig = new QWidget(pileEcrans);
     auto* layoutConfig = new QVBoxLayout(pageConfig);
     layoutConfig->setAlignment(Qt::AlignCenter);
 
@@ -50,8 +64,9 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     spnNbJoueurs = new QSpinBox(pageConfig);
     spnNbJoueurs->setRange(2, 4);
     spnNbJoueurs->setValue(2);
+    spnNbJoueurs->setEnabled(false);
 
-    auto* btnValiderConfig = new QPushButton("Commencer la partie", pageConfig);
+    auto* btnValiderConfig = new QPushButton("Suivant", pageConfig);
     auto* btnAnnulerConfig = new QPushButton("Retour", pageConfig);
 
     layoutConfig->addWidget(lblConfigTitre);
@@ -69,8 +84,47 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
         spnNbJoueurs->setEnabled(!solo);
     });
 
-    // Index 2 : Vue de jeu
-    auto* pageJeu = new QWidget(pileEcrans);
+    // Index 2 : Saisie des informations de chaque joueur (nom + couleur restante)
+    pageSaisieJoueur = new QWidget(pileEcrans);
+    auto* layoutSaisie = new QVBoxLayout(pageSaisieJoueur);
+    layoutSaisie->setAlignment(Qt::AlignCenter);
+    layoutSaisie->setSpacing(10);
+
+    constexpr int largeurChamp = 240;
+
+    lblTitreSaisieJoueur = new QLabel("Joueur 1", pageSaisieJoueur);
+    lblTitreSaisieJoueur->setStyleSheet("font-size: 22px; font-weight: bold;");
+    lblTitreSaisieJoueur->setAlignment(Qt::AlignCenter);
+
+    auto* lblNom = new QLabel("Nom du joueur :", pageSaisieJoueur);
+    lblNom->setFixedWidth(largeurChamp);
+
+    editNomJoueur = new QLineEdit(pageSaisieJoueur);
+    editNomJoueur->setFixedSize(largeurChamp, 32);
+
+    auto* lblCouleur = new QLabel("Couleur du pion (couleurs restantes) :", pageSaisieJoueur);
+    lblCouleur->setFixedWidth(largeurChamp);
+
+    cmbCouleurJoueur = new QComboBox(pageSaisieJoueur);
+    cmbCouleurJoueur->setFixedSize(largeurChamp, 32);
+
+    btnValiderJoueur = new QPushButton("Joueur suivant", pageSaisieJoueur);
+    btnValiderJoueur->setFixedSize(largeurChamp, 38);
+
+    auto* btnRetourSaisie = new QPushButton("Retour", pageSaisieJoueur);
+    btnRetourSaisie->setFixedSize(largeurChamp, 38);
+
+    layoutSaisie->addWidget(lblTitreSaisieJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(lblNom, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(editNomJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(lblCouleur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(cmbCouleurJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(btnValiderJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(btnRetourSaisie, 0, Qt::AlignHCenter);
+    pileEcrans->addWidget(pageSaisieJoueur);
+
+    // Index 3 : Vue de jeu
+    pageJeu = new QWidget(pileEcrans);
     auto* layoutJeu = new QVBoxLayout(pageJeu);
 
     auto* barreHaut = new QHBoxLayout();
@@ -148,7 +202,13 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     connect(btnAnnulerConfig, &QPushButton::clicked,
             this, &FenetrePrincipale::afficherMenuAccueil);
     connect(btnValiderConfig, &QPushButton::clicked,
-            this, &FenetrePrincipale::lancerPartieDepuisConfig);
+            this, &FenetrePrincipale::commencerSaisieJoueurs);
+    connect(btnValiderJoueur, &QPushButton::clicked,
+            this, &FenetrePrincipale::validerJoueurCourant);
+    connect(editNomJoueur, &QLineEdit::returnPressed,
+            this, &FenetrePrincipale::validerJoueurCourant);
+    connect(btnRetourSaisie, &QPushButton::clicked,
+            this, &FenetrePrincipale::retourSaisieJoueur);
     connect(btnMenu, &QPushButton::clicked,
             this, &FenetrePrincipale::afficherMenuAccueil);
     connect(btnPoser, &QPushButton::clicked,
@@ -160,30 +220,104 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
 }
 
 void FenetrePrincipale::ouvrirConfigurationPartie() {
-    pileEcrans->setCurrentIndex(1);
+    pileEcrans->setCurrentWidget(pageConfig);
+}
+
+void FenetrePrincipale::commencerSaisieJoueurs() {
+    configSolo = chkSolo->isChecked();
+    configNiveau = static_cast<NiveauTybor>(cmbNiveauTybor->currentData().toInt());
+    configNbJoueurs = configSolo ? 1 : spnNbJoueurs->value();
+
+    specsEnCours.clear();
+    if (configSolo) {
+        // Violet est réservé à Tybor Kwelein en mode solo
+        couleursRestantes = { CouleurPion::Rouge, CouleurPion::Bleu, CouleurPion::Vert };
+    } else {
+        couleursRestantes = { CouleurPion::Rouge, CouleurPion::Bleu, CouleurPion::Vert, CouleurPion::Violet };
+    }
+
+    preparerEcranSaisieJoueur();
+    pileEcrans->setCurrentWidget(pageSaisieJoueur);
+}
+
+void FenetrePrincipale::preparerEcranSaisieJoueur() {
+    const int numJoueur = static_cast<int>(specsEnCours.size()) + 1;
+
+    if (configSolo) {
+        lblTitreSaisieJoueur->setText("Configuration du joueur (Mode Solo)");
+    } else {
+        lblTitreSaisieJoueur->setText(
+            QString("Joueur %1 / %2").arg(numJoueur).arg(configNbJoueurs)
+        );
+    }
+
+    editNomJoueur->clear();
+    editNomJoueur->setPlaceholderText(QString("Nom du joueur %1").arg(numJoueur));
+
+    cmbCouleurJoueur->clear();
+    for (CouleurPion couleur : couleursRestantes) {
+        cmbCouleurJoueur->addItem(nomCouleurPionQt(couleur), static_cast<int>(couleur));
+    }
+
+    btnValiderJoueur->setText(
+        (numJoueur == configNbJoueurs) ? "Commencer la partie" : "Joueur suivant"
+    );
+
+    editNomJoueur->setFocus();
+}
+
+void FenetrePrincipale::validerJoueurCourant() {
+    const std::string nom = editNomJoueur->text().trimmed().toStdString();
+    if (nom.empty()) {
+        QMessageBox::warning(this, "Nom invalide", "Veuillez entrer un nom de joueur.");
+        editNomJoueur->setFocus();
+        return;
+    }
+
+    if (cmbCouleurJoueur->count() == 0) {
+        QMessageBox::critical(this, "Erreur critique", "Aucune couleur de pion disponible.");
+        return;
+    }
+
+    const auto couleurChoisie = static_cast<CouleurPion>(cmbCouleurJoueur->currentData().toInt());
+    specsEnCours.push_back({ nom, couleurChoisie });
+
+    couleursRestantes.erase(
+        std::remove(couleursRestantes.begin(), couleursRestantes.end(), couleurChoisie),
+        couleursRestantes.end()
+    );
+
+    if (static_cast<int>(specsEnCours.size()) < configNbJoueurs) {
+        preparerEcranSaisieJoueur();
+    } else {
+        lancerPartieDepuisConfig();
+    }
+}
+
+void FenetrePrincipale::retourSaisieJoueur() {
+    if (specsEnCours.empty()) {
+        pileEcrans->setCurrentWidget(pageConfig);
+        return;
+    }
+
+    const auto dernier = specsEnCours.back();
+    specsEnCours.pop_back();
+    couleursRestantes.push_back(dernier.second);
+
+    preparerEcranSaisieJoueur();
+    editNomJoueur->setText(QString::fromStdString(dernier.first));
+    const int idxCouleur = cmbCouleurJoueur->findData(static_cast<int>(dernier.second));
+    if (idxCouleur >= 0) {
+        cmbCouleurJoueur->setCurrentIndex(idxCouleur);
+    }
 }
 
 void FenetrePrincipale::lancerPartieDepuisConfig() {
-    const bool solo = chkSolo->isChecked();
-    const auto niveau = static_cast<NiveauTybor>(cmbNiveauTybor->currentData().toInt());
-
-    std::vector<std::pair<std::string, CouleurPion>> specs;
-    const std::array<CouleurPion, 4> couleurs = {
-        CouleurPion::Rouge, CouleurPion::Bleu, CouleurPion::Vert, CouleurPion::Violet
-    };
-
-    const int nb = solo ? 1 : spnNbJoueurs->value();
-    for (int i = 0; i < nb; ++i) {
-        specs.push_back({
-            (solo ? "Joueur" : ("Joueur " + std::to_string(i + 1))),
-            couleurs[static_cast<std::size_t>(i)]
-        });
-    }
-
     try {
-        controleur.preparerPartieQt(solo, niveau, specs);
+        controleur.preparerPartieQt(configSolo, configNiveau, specsEnCours);
     } catch (const ExceptionRetry& e) {
         QMessageBox::warning(this, "Configuration invalide", QString::fromStdString(e.getMessage()));
+        retourSaisieJoueur();
         return;
     } catch (const ExceptionGrave& e) {
         QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
@@ -208,7 +342,7 @@ void FenetrePrincipale::afficherVueJeu() {
         return;
     }
     rafraichirInterface();
-    pileEcrans->setCurrentIndex(2);
+    pileEcrans->setCurrentWidget(pageJeu);
 }
 
 void FenetrePrincipale::poserCarteSelectionnee() {
