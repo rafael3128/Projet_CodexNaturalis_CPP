@@ -2,31 +2,60 @@
 #include "Plateau.h"
 #include "cartesgraphiques.h"
 
-#include <QGraphicsItem>
-#include <QGraphicsScene>
-#include <QPen>
 #include <QBrush>
+#include <QColor>
+#include <QFont>
+#include <QGraphicsItem>
+#include <QGraphicsRectItem>
+#include <QGraphicsScene>
+#include <QGraphicsSimpleTextItem>
+#include <QPen>
+#include <algorithm>
 
 PlateauGraphique::PlateauGraphique(QWidget* parent)
     : QGraphicsView(parent), scene(new QGraphicsScene(this)) {
-    scene->setSceneRect(0, 0, 960, 650);
     setScene(scene);
     setRenderHint(QPainter::Antialiasing);
-    setDragMode(QGraphicsView::NoDrag);
-    dessinerGrille();
+    setDragMode(QGraphicsView::ScrollHandDrag);
+    dessinerGrille(-3, 3, -2, 2);
+    scene->setSceneRect(scene->itemsBoundingRect().adjusted(-20, -20, 20, 20));
+    centerOn(positionCase(0, 0) + QPointF(largeurCarte / 2.0, hauteurCarte / 2.0));
 }
 
-void PlateauGraphique::dessinerGrille() {
-    const QPen pen(QColor("#b7b7b7"));
+void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
+    const QPen penJouable(QColor("#b7b7b7"));
+    const QPen penAutre(QColor("#cbc5b6"));
+    const QBrush fondJouable(QColor("#f4f1e8"));
+    const QBrush fondAutre(QColor("#e1dccf"));
 
-    for (int y = -2; y <= 2; ++y) {
-        for (int x = -3; x <= 3; ++x) {
-            scene->addRect(positionCase(x, y).x(),
-                           positionCase(x, y).y(),
-                           largeurCarte,
-                           hauteurCarte,
-                           pen,
-                           QBrush(QColor("#f4f1e8")));
+    QFont policeCoord;
+    policeCoord.setPointSize(11);
+    policeCoord.setBold(true);
+
+    for (int y = minY; y <= maxY; ++y) {
+        for (int x = minX; x <= maxX; ++x) {
+            const bool caseJouable = ((x + y) % 2 == 0);
+            const QPointF pos = positionCase(x, y);
+
+            auto* rect = scene->addRect(
+                pos.x(),
+                pos.y(),
+                largeurCarte,
+                hauteurCarte,
+                caseJouable ? penJouable : penAutre,
+                caseJouable ? fondJouable : fondAutre
+            );
+            rect->setZValue(0);
+
+            auto* etiquette = scene->addSimpleText(QString("(%1, %2)").arg(x).arg(y), policeCoord);
+            etiquette->setBrush(QBrush(caseJouable ? QColor("#555555") : QColor("#9e998e")));
+            etiquette->setZValue(0.5);
+
+            const QRectF bounds = etiquette->boundingRect();
+            etiquette->setPos(
+                pos.x() + (largeurCarte - bounds.width()) / 2.0,
+                pos.y() + (hauteurCarte - bounds.height()) / 2.0
+            );
         }
     }
 }
@@ -50,11 +79,25 @@ void PlateauGraphique::placerCarte(QGraphicsItem* carte, int x, int y) {
 }
 
 void PlateauGraphique::rafraichir(Plateau& plateau) {
-    for (CarteCoinsGraphique* carte : cartesAffichees) {
-        scene->removeItem(carte);
-        delete carte;
-    }
+    scene->clear();
     cartesAffichees.clear();
+
+    int minX = -3;
+    int maxX = 3;
+    int minY = -2;
+    int maxY = 2;
+
+    for (CarteCoins* carte : plateau) {
+        if (carte == nullptr) {
+            continue;
+        }
+        minX = std::min(minX, carte->getPosx() - 2);
+        maxX = std::max(maxX, carte->getPosx() + 2);
+        minY = std::min(minY, carte->getPosy() - 2);
+        maxY = std::max(maxY, carte->getPosy() + 2);
+    }
+
+    dessinerGrille(minX, maxX, minY, maxY);
 
     for (CarteCoins* carte : plateau) {
         if (carte == nullptr) {

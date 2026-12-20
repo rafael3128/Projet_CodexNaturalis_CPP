@@ -27,5 +27,5 @@ private:
     QGraphicsScene* scene;
     std::vector<CarteCoinsGraphique*> cartesAffichees;
 
-    void dessinerGrille();
+    void dessinerGrille(int minX, int maxX, int minY, int maxY);
 };
