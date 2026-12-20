@@ -5,6 +5,7 @@
 
 class QGraphicsItem;
 class QGraphicsScene;
+class QMouseEvent;
 class CarteCoinsGraphique;
 class Plateau;
 
@@ -20,6 +21,9 @@ public:
 
     QGraphicsScene* getScene() const;
 
+protected:
+    void mousePressEvent(QMouseEvent* event) override;
+
 private:
     static constexpr int largeurCarte = 170;
     static constexpr int hauteurCarte = 120;
@@ -27,5 +31,5 @@ private:
     QGraphicsScene* scene;
     std::vector<CarteCoinsGraphique*> cartesAffichees;
 
-    void dessinerGrille();
+    void dessinerGrille(int minX, int maxX, int minY, int maxY);
 };

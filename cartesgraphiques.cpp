@@ -1,5 +1,6 @@
 #include "cartesgraphiques.h"
 #include "cartes.h"
+#include <QCursor>
 #include <QPixmap>
 #include <QDebug>
 
@@ -8,6 +9,14 @@ CarteCoinsGraphique::CarteCoinsGraphique(CarteCoins* carte, QGraphicsItem* paren
 {
     setTransformationMode(Qt::SmoothTransformation);
     majImage();
+}
+
+void CarteCoinsGraphique::setRetournable(bool autorise) {
+    retournable = autorise;
+    setCursor(autorise ? Qt::PointingHandCursor : Qt::ArrowCursor);
+    setToolTip(autorise
+        ? "Cliquez pour retourner la carte de départ (Recto / Verso)"
+        : QString());
 }
 
 void CarteCoinsGraphique::retourner() {

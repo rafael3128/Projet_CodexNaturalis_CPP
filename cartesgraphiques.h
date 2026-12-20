@@ -16,10 +16,13 @@ public:
     explicit CarteCoinsGraphique(CarteCoins* carte, QGraphicsItem* parent = nullptr);
 
     CarteCoins* getCarteCoins() const { return cartecoins; }
+    bool estRetournable() const { return retournable; }
+    void setRetournable(bool autorise);
     void retourner();
 
 private:
     CarteCoins* cartecoins;
+    bool retournable = false;
     void majImage();
 };
 

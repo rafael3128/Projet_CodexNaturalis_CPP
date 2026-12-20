@@ -92,7 +92,8 @@ private:
     // Page 4 : Jeu
     QLabel* lblTour = nullptr;
     QLabel* lblInfosJoueurs = nullptr;
-    QLabel* lblObjectifs = nullptr;
+    std::array<QLabel*, 2> lblObjectifsCommunsJeu = { nullptr, nullptr };
+    QLabel* lblObjectifSecretJeu = nullptr;
     PlateauGraphique* plateau = nullptr;
     PisteScoreGraphique* pisteScoreGraphique = nullptr;
     RessourcesTyborWidget* ressourcesTyborWidget = nullptr;

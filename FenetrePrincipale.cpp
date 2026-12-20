@@ -28,6 +28,11 @@
 #include <sstream>
 
 namespace {
+    constexpr int largeurCadreObjectifJeu = 112;
+    constexpr int hauteurCadreObjectifJeu = 76;
+    constexpr int largeurImageObjectifJeu = 104;
+    constexpr int hauteurImageObjectifJeu = 68;
+
     QString nomCouleurPionQt(CouleurPion c) {
         switch (c) {
             case CouleurPion::Rouge:  return "Rouge";
@@ -216,9 +221,36 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     lblInfosJoueurs->setWordWrap(true);
     layoutJeu->addWidget(lblInfosJoueurs);
 
-    lblObjectifs = new QLabel(pageJeu);
-    lblObjectifs->setWordWrap(true);
-    layoutJeu->addWidget(lblObjectifs);
+    auto* zoneObjectifs = new QHBoxLayout();
+    zoneObjectifs->setSpacing(10);
+
+    auto* lblCommunsJeuTitre = new QLabel("Objectifs communs :", pageJeu);
+    lblCommunsJeuTitre->setStyleSheet("font-weight: bold;");
+    zoneObjectifs->addWidget(lblCommunsJeuTitre);
+
+    for (int i = 0; i < 2; ++i) {
+        auto* lblImg = new QLabel(pageJeu);
+        lblImg->setFixedSize(largeurCadreObjectifJeu, hauteurCadreObjectifJeu);
+        lblImg->setAlignment(Qt::AlignCenter);
+        lblImg->setStyleSheet("border: 1px solid #888; border-radius: 6px; background: #1e1e1e;");
+        lblObjectifsCommunsJeu[static_cast<std::size_t>(i)] = lblImg;
+        zoneObjectifs->addWidget(lblImg);
+    }
+
+    zoneObjectifs->addSpacing(20);
+
+    auto* lblSecretJeuTitre = new QLabel("Objectif secret :", pageJeu);
+    lblSecretJeuTitre->setStyleSheet("font-weight: bold;");
+    zoneObjectifs->addWidget(lblSecretJeuTitre);
+
+    lblObjectifSecretJeu = new QLabel(pageJeu);
+    lblObjectifSecretJeu->setFixedSize(largeurCadreObjectifJeu, hauteurCadreObjectifJeu);
+    lblObjectifSecretJeu->setAlignment(Qt::AlignCenter);
+    lblObjectifSecretJeu->setStyleSheet("border: 2px solid #f0c040; border-radius: 6px; background: #1e1e1e;");
+    zoneObjectifs->addWidget(lblObjectifSecretJeu);
+
+    zoneObjectifs->addStretch();
+    layoutJeu->addLayout(zoneObjectifs);
 
     auto* onglets = new QTabWidget(pageJeu);
     plateau = new PlateauGraphique(onglets);
@@ -230,10 +262,11 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
 
     // Main du joueur + placement
     auto* zoneMain = new QHBoxLayout();
+    zoneMain->setSpacing(8);
     for (int i = 0; i < 3; ++i) {
         auto* btn = new QPushButton(pageJeu);
         btn->setIconSize(QSize(85, 60));
-        btn->setMinimumSize(90, 65);
+        btn->setFixedSize(98, 70);
         btn->setCheckable(true);
         btnsMain.push_back(btn);
         zoneMain->addWidget(btn);
@@ -250,18 +283,30 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     chkRecto->setChecked(true);
     connect(chkRecto, &QCheckBox::toggled, this, &FenetrePrincipale::rafraichirInterface);
 
+    auto* lblCoordX = new QLabel("X :", pageJeu);
     spnCoordX = new QSpinBox(pageJeu);
     spnCoordX->setRange(-20, 20);
+    spnCoordX->setFixedWidth(68);
+
+    auto* lblCoordY = new QLabel("Y :", pageJeu);
     spnCoordY = new QSpinBox(pageJeu);
     spnCoordY->setRange(-20, 20);
+    spnCoordY->setFixedWidth(68);
 
     btnPoser = new QPushButton("Poser la carte", pageJeu);
+    btnPoser->setFixedHeight(34);
+
+    zoneMain->addSpacing(16);
     zoneMain->addWidget(chkRecto);
-    zoneMain->addWidget(new QLabel("X:", pageJeu));
+    zoneMain->addSpacing(12);
+    zoneMain->addWidget(lblCoordX);
     zoneMain->addWidget(spnCoordX);
-    zoneMain->addWidget(new QLabel("Y:", pageJeu));
+    zoneMain->addSpacing(8);
+    zoneMain->addWidget(lblCoordY);
     zoneMain->addWidget(spnCoordY);
+    zoneMain->addSpacing(12);
     zoneMain->addWidget(btnPoser);
+    zoneMain->addStretch();
     layoutJeu->addLayout(zoneMain);
 
     piocheWidget = new PiocheWidget(pageJeu);
@@ -638,11 +683,20 @@ void FenetrePrincipale::rafraichirInterface() {
         ? "Phase : Piocher une carte"
         : "Phase : Poser une carte";
 
+    std::size_t nbCartesPlateau = 0;
+    for (const CarteCoins* c : courant.getPlateau()) {
+        if (c != nullptr) ++nbCartesPlateau;
+    }
+    const QString aideDepart = (phaseTour == PhaseTour::PoserCarte && nbCartesPlateau == 1)
+        ? " — Cliquez sur la carte de départ pour la retourner"
+        : "";
+
     lblTour->setText(
-        QString("Tour de %1 (%2 pts) — %3%4")
+        QString("Tour de %1 (%2 pts) — %3%4%5")
             .arg(QString::fromStdString(courant.getNom()))
             .arg(courant.getScore())
             .arg(phaseTxt)
+            .arg(aideDepart)
             .arg(jeu->estDernierTour() ? " [DERNIER TOUR]" : "")
     );
 
@@ -663,16 +717,39 @@ void FenetrePrincipale::rafraichirInterface() {
     }
     lblInfosJoueurs->setText("Joueurs : " + infos.join(" | "));
 
-    std::ostringstream objOss;
-    if (const CarteObjectif* secret = courant.getMain().getCarteObjectifSecret()) {
-        objOss << "Objectif secret : ";
-        secret->afficher(-1, objOss);
+    const auto& communs = courant.getMain().getCartesObjectifsCommuns();
+    for (std::size_t k = 0; k < 2; ++k) {
+        QLabel* lbl = lblObjectifsCommunsJeu[k];
+        const CarteObjectif* obj = (k < communs.size()) ? communs[k] : nullptr;
+        QPixmap pix = chargerImageObjectif(obj, largeurImageObjectifJeu, hauteurImageObjectifJeu);
+        if (!pix.isNull()) {
+            lbl->setPixmap(pix);
+        } else {
+            lbl->setText(obj ? QString("Commun #%1").arg(obj->getId()) : "Aucun");
+        }
+        if (obj != nullptr) {
+            std::ostringstream tip;
+            obj->afficher(-1, tip);
+            lbl->setToolTip(QString::fromStdString(tip.str()));
+        } else {
+            lbl->setToolTip("");
+        }
     }
-    objOss << "Objectifs communs : ";
-    for (const CarteObjectif* c : courant.getMain().getCartesObjectifsCommuns()) {
-        if (c) c->afficher(-1, objOss);
+
+    const CarteObjectif* secret = courant.getMain().getCarteObjectifSecret();
+    QPixmap pixSecret = chargerImageObjectif(secret, largeurImageObjectifJeu, hauteurImageObjectifJeu);
+    if (!pixSecret.isNull()) {
+        lblObjectifSecretJeu->setPixmap(pixSecret);
+    } else {
+        lblObjectifSecretJeu->setText(secret ? QString("Secret #%1").arg(secret->getId()) : "Aucun");
     }
-    lblObjectifs->setText(QString::fromStdString(objOss.str()));
+    if (secret != nullptr) {
+        std::ostringstream tip;
+        secret->afficher(-1, tip);
+        lblObjectifSecretJeu->setToolTip(QString::fromStdString(tip.str()));
+    } else {
+        lblObjectifSecretJeu->setToolTip("");
+    }
 
     plateau->rafraichir(courant.getPlateau());
     pisteScoreGraphique->rafraichir(
