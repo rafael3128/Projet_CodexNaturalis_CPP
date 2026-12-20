@@ -198,7 +198,7 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
     }
 
     if (retrouverCarte(x, y) != nullptr) {
-        return -1; // Case déjà occupée
+        throw ExceptionRetry("Case déjà occupée : impossible de poser une carte à ces coordonnées.");
     }
 
     std::vector<Coin*> coinsACouvrir;
@@ -231,13 +231,13 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
                     auMoinsUnCoinValideTrouve = true;
                     coinsACouvrir.push_back(&coinVoisin);
                 } else {
-                        return -1; // Le coin existe mais n'est pas visible
-                    }
+                    throw ExceptionRetry("Placement impossible : un coin adjacent est caché ou déjà recouvert.");
                 }
             }
+        }
 
         if (!auMoinsUnCoinValideTrouve) {
-            return -1; // Aucun appui valide trouvé
+            throw ExceptionRetry("Placement impossible : la carte doit recouvrir au moins un coin visible en diagonale.");
         }
     }
 
@@ -246,7 +246,7 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
         CarteDorure* carteDorure = static_cast<CarteDorure*>(carte);
         // La condition de placement se vérifie sur le plateau ACTUEL (sans la carte)
         if (!verifierCondition(carteDorure)) {
-            return -1; // Condition de ressources non satisfaite
+            throw ExceptionRetry("Ressources insuffisantes sur le plateau pour poser cette carte Dorure.");
         }
     }
 
@@ -262,7 +262,7 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
 
     cartesActives.push_back(carte);
 
-    return pointsGagnes; // Retourne -1 si erreur (géré plus haut), 0 ou le score calculé > 0
+    return pointsGagnes;
 }
 
 

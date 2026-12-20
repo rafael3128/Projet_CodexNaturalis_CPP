@@ -180,7 +180,15 @@ void FenetrePrincipale::lancerPartieDepuisConfig() {
         });
     }
 
-    controleur.preparerPartieQt(solo, niveau, specs);
+    try {
+        controleur.preparerPartieQt(solo, niveau, specs);
+    } catch (const ExceptionRetry& e) {
+        QMessageBox::warning(this, "Configuration invalide", QString::fromStdString(e.getMessage()));
+        return;
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        return;
+    }
     phaseTour = PhaseTour::PoserCarte;
     indexCarteSelectionnee = 0;
     menuAccueil->setPartieEnCoursDisponible(true);
@@ -221,6 +229,9 @@ void FenetrePrincipale::poserCarteSelectionnee() {
     } catch (const ExceptionRetry& e) {
         QMessageBox::warning(this, "Placement invalide", QString::fromStdString(e.getMessage()));
         return;
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        return;
     }
 
     if (jeu->aucuneCarteAPiocher()) {
@@ -243,6 +254,9 @@ void FenetrePrincipale::onCartePiochee(int choixPioche) {
     } catch (const ExceptionRetry& e) {
         QMessageBox::warning(this, "Pioche impossible", QString::fromStdString(e.getMessage()));
         return;
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        return;
     }
 
     executerTourTyborEtSuivant();
@@ -252,12 +266,17 @@ void FenetrePrincipale::executerTourTyborEtSuivant() {
     Jeu* jeu = controleur.getJeu();
     if (jeu == nullptr) return;
 
-    if (!jeu->estTerminee() && controleur.estModeSolo() && controleur.getTybor() != nullptr) {
-        controleur.getTybor()->jouerTour(*jeu);
-    }
+    try {
+        if (!jeu->estTerminee() && controleur.estModeSolo() && controleur.getTybor() != nullptr) {
+            controleur.getTybor()->jouerTour(*jeu);
+        }
 
-    if (!jeu->estTerminee()) {
-        jeu->changerJoueurCourant();
+        if (!jeu->estTerminee()) {
+            jeu->changerJoueurCourant();
+        }
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        return;
     }
 
     if (jeu->estTerminee()) {
