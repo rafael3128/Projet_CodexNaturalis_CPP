@@ -6,6 +6,28 @@
 #include <QGridLayout>
 #include <QVBoxLayout>
 
+
+void majBoutonCarte(QPushButton* btn, const Carte* c, bool actif, const QString& libelle) {
+    if (c) {
+        const QString chemin = QString(":/cartes/recto/%1_recto.png").arg(c->getId());
+        QPixmap pix(chemin);
+        if (pix.isNull()) {
+            qDebug() << "Image introuvable :" << chemin;
+            btn->setIcon(QIcon());
+            btn->setText(QString("%1 #%2").arg(libelle).arg(c->getId()));   // repli sur le texte
+        } else {
+            pix = pix.scaled(170, 120, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            btn->setText("");
+            btn->setIcon(QIcon(pix));
+            btn->setIconSize(pix.size());
+        }
+    } else {
+        btn->setIcon(QIcon());
+        btn->setText("Vide");
+    }
+    btn->setEnabled(actif && c != nullptr);
+}
+
 PiocheWidget::PiocheWidget(QWidget* parent)
     : QWidget(parent) {
     auto* mainLayout = new QVBoxLayout(this);
@@ -17,20 +39,20 @@ PiocheWidget::PiocheWidget(QWidget* parent)
 
     for (int i = 0; i < 2; ++i) {
         btnsRessourceVisible[i] = new QPushButton(this);
-        btnsRessourceVisible[i]->setMinimumSize(130, 80);
+        btnsRessourceVisible[i]->setFixedSize(180, 123);
         grid->addWidget(btnsRessourceVisible[i], 0, i);
 
         btnsDorureVisible[i] = new QPushButton(this);
-        btnsDorureVisible[i]->setMinimumSize(130, 80);
+        btnsDorureVisible[i]->setFixedSize(180, 123);
         grid->addWidget(btnsDorureVisible[i], 1, i);
     }
 
     btnPiocheRessource = new QPushButton(this);
-    btnPiocheRessource->setMinimumSize(150, 80);
+    btnPiocheRessource->setFixedSize(180, 130);
     grid->addWidget(btnPiocheRessource, 0, 2);
 
     btnPiocheDorure = new QPushButton(this);
-    btnPiocheDorure->setMinimumSize(150, 80);
+    btnPiocheDorure->setFixedSize(180, 130);
     grid->addWidget(btnPiocheDorure, 1, 2);
 
     mainLayout->addLayout(grid);
@@ -50,17 +72,8 @@ void PiocheWidget::rafraichir(const Jeu* jeu, bool actif) {
     }
 
     for (unsigned int i = 0; i < 2; ++i) {
-        Carte* r = jeu->getRessourceVisible(i);
-        btnsRessourceVisible[i]->setText(
-            r ? QString("Ressource #%1").arg(r->getId()) : "Vide"
-        );
-        btnsRessourceVisible[i]->setEnabled(actif && r != nullptr);
-
-        Carte* d = jeu->getDorureVisible(i);
-        btnsDorureVisible[i]->setText(
-            d ? QString("Dorure #%1").arg(d->getId()) : "Vide"
-        );
-        btnsDorureVisible[i]->setEnabled(actif && d != nullptr);
+        majBoutonCarte(btnsRessourceVisible[i], jeu->getRessourceVisible(i), actif, "Ressource");
+        majBoutonCarte(btnsDorureVisible[i],    jeu->getDorureVisible(i),    actif, "Dorure");
     }
 
     btnPiocheRessource->setText(
