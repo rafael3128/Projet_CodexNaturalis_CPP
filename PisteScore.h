@@ -17,16 +17,18 @@ public:
 
     // Ajouter un pion
     void ajouterPion(Pion* pion) {
-        if (pion != nullptr) {
-            pions.push_back(pion);
+        if (pion == nullptr) {
+            throw ExceptionGrave("Impossible d'ajouter un pion nul sur la piste de score.");
         }
+        pions.push_back(pion);
     }
 
     // Ajouter des points à un pion
     void ajouterPoints(Pion* pion, int points) {
-        if (pion != nullptr) {
-            pion->avancer(points);
+        if (pion == nullptr) {
+            throw ExceptionGrave("Impossible d'ajouter des points à un pion nul.");
         }
+        pion->avancer(points);
     }
 
     // Retrouver un pion (ou son nombre de points) selon sa couleur
