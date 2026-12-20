@@ -18,42 +18,51 @@ void CarteCoinsGraphique::retourner() {
     majImage();
 }
 
-void CarteCoinsGraphique::majImage() {
-    QString chemin;
-     if(cartecoins == nullptr){
-        return;
+QPixmap pixmapCarteCoins(const CarteCoins* carte, bool recto, const QSize& taille) {
+    if (carte == nullptr) {
+        return QPixmap();
     }
-    if (cartecoins->getRecto()) {
-        chemin = QString(":/cartes/recto/%1_recto.png").arg(cartecoins->getId());
-    } else if (cartecoins->getType() == TypeCarte::depart) {
-        chemin = QString(":/cartes/verso/%1_verso_depart.png").arg(cartecoins->getId());
+
+    QString chemin;
+    if (recto) {
+        chemin = QString(":/cartes/recto/%1_recto.png").arg(carte->getId());
+    } else if (carte->getType() == TypeCarte::depart) {
+        chemin = QString(":/cartes/verso/%1_verso_depart.png").arg(carte->getId());
     } else {
         QString type;
-        switch (cartecoins->getType()) {
+        switch (carte->getType()) {
         case TypeCarte::ressource: type = "ressource"; break;
         case TypeCarte::dorure:    type = "dorure";    break;
         default: break;
         }
 
         QString couleur;
-        switch (cartecoins->getCouleur()) {
+        switch (carte->getCouleur()) {
         case Couleur::rouge:  couleur = "rouge";  break;
         case Couleur::vert:   couleur = "vert";   break;
         case Couleur::bleu:   couleur = "bleu";   break;
         case Couleur::violet: couleur = "violet"; break;
         default: break;
         }
-
-
         chemin = QString(":/cartes/verso/%1_%2_verso.png").arg(type, couleur);
     }
 
     QPixmap pix(chemin);
     if (pix.isNull()) {
         qDebug() << "Image introuvable :" << chemin;
+        return QPixmap();
+    }
+    return pix.scaled(taille, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+}
+
+void CarteCoinsGraphique::majImage() {
+    if (cartecoins == nullptr) {
         return;
     }
-    setPixmap(pix.scaled(170, 120, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    QPixmap pix = pixmapCarteCoins(cartecoins, cartecoins->getRecto());
+    if (!pix.isNull()) {
+        setPixmap(pix);
+    }
 }
 
 CarteObjectifGraphique::CarteObjectifGraphique(CarteObjectif* carte, QGraphicsItem* parent)

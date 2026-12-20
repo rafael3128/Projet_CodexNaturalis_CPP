@@ -4,7 +4,10 @@
 #include "PiocheWidget.h"
 #include "PisteScoreGraphique.h"
 #include "PlateauGraphique.h"
+#include "cartesgraphiques.h"
+#include "cartes.h"
 
+#include <QIcon>
 #include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
@@ -97,11 +100,13 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     onglets->addTab(pisteScoreGraphique, "Piste de score");
     layoutJeu->addWidget(onglets, 1);
 
+
     // Main du joueur + placement
     auto* zoneMain = new QHBoxLayout();
     for (int i = 0; i < 3; ++i) {
-        auto* btn = new QPushButton(QString("Carte %1").arg(i), pageJeu);
-        btn->setMinimumSize(170, 64);
+        auto* btn = new QPushButton(pageJeu);
+        btn->setIconSize(QSize(170, 120));
+        btn->setMinimumSize(190, 140);
         btn->setCheckable(true);
         btnsMain.push_back(btn);
         zoneMain->addWidget(btn);
@@ -116,6 +121,7 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
 
     chkRecto = new QCheckBox("Face Recto", pageJeu);
     chkRecto->setChecked(true);
+    connect(chkRecto, &QCheckBox::toggled, this, &FenetrePrincipale::rafraichirInterface);
 
     spnCoordX = new QSpinBox(pageJeu);
     spnCoordX->setRange(-20, 20);
@@ -359,11 +365,21 @@ void FenetrePrincipale::rafraichirInterface() {
         QPushButton* btn = btnsMain[static_cast<std::size_t>(i)];
         if (i < mainCourante.getNbCarte() && mainCourante.getCarteMain()[i] != nullptr) {
             Carte* c = mainCourante.getCarteMain()[i];
-            btn->setText(QString("#%1").arg(c->getId()));
+
+            if (auto* cc = dynamic_cast<CarteCoins*>(c)) {
+                btn->setIcon(QIcon(pixmapCarteCoins(cc, chkRecto->isChecked())));
+                btn->setText("");
+            } else {
+                btn->setIcon(QIcon());
+                btn->setText(QString("#%1").arg(c->getId()));
+            }
+            btn->setToolTip(QString("Carte #%1").arg(c->getId()));
             btn->setEnabled(phaseTour == PhaseTour::PoserCarte);
             btn->setChecked(i == indexCarteSelectionnee);
         } else {
+            btn->setIcon(QIcon());
             btn->setText("(Vide)");
+            btn->setToolTip(QString());
             btn->setEnabled(false);
             btn->setChecked(false);
         }

@@ -1,8 +1,15 @@
 #pragma once
 #include <QGraphicsPixmapItem>
 
+#include <QPixmap>
+#include <QSize>
+
 class CarteCoins;
 class CarteObjectif;
+
+// Construit l'image d'une carte pour la face demandée (sans modifier la carte)
+QPixmap pixmapCarteCoins(const CarteCoins* carte, bool recto, const QSize& taille = QSize(170, 120));
+
 
 class CarteCoinsGraphique : public QGraphicsPixmapItem {
 public:
