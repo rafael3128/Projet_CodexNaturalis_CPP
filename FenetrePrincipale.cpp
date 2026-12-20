@@ -464,9 +464,12 @@ void FenetrePrincipale::lancerPartieDepuisConfig() {
         QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
         return;
     }
+
     phaseTour = PhaseTour::PoserCarte;
     indexCarteSelectionnee = 0;
     indexJoueurChoixObjectif = 0;
+    suivreJoueurCourant = true;
+    indexPlateauAffiche = 0;
     objectifsSecretsProposes = { nullptr, nullptr };
 
     preparerEcranChoixObjectif();
@@ -699,8 +702,11 @@ void FenetrePrincipale::afficherFinDePartie() {
     }
 
     QMessageBox::information(this, "Fin de partie", QString::fromStdString(oss.str()));
-    controleur.terminerPartieQt();
+
+     controleur.terminerPartieQt();
     phaseTour = PhaseTour::PoserCarte;
+    suivreJoueurCourant = true;
+    indexPlateauAffiche = 0;
     afficherMenuAccueil();
 }
 
