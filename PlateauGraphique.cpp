@@ -9,6 +9,7 @@
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QGraphicsSimpleTextItem>
+#include <QMouseEvent>
 #include <QPen>
 #include <algorithm>
 
@@ -86,11 +87,13 @@ void PlateauGraphique::rafraichir(Plateau& plateau) {
     int maxX = 3;
     int minY = -2;
     int maxY = 2;
+    std::size_t nbCartes = 0;
 
     for (CarteCoins* carte : plateau) {
         if (carte == nullptr) {
             continue;
         }
+        ++nbCartes;
         minX = std::min(minX, carte->getPosx() - 2);
         maxX = std::max(maxX, carte->getPosx() + 2);
         minY = std::min(minY, carte->getPosy() - 2);
@@ -105,11 +108,28 @@ void PlateauGraphique::rafraichir(Plateau& plateau) {
         }
 
         auto* carteGraphique = new CarteCoinsGraphique(carte);
+        if (nbCartes == 1 && carte->getType() == TypeCarte::depart) {
+            carteGraphique->setRetournable(true);
+        }
         cartesAffichees.push_back(carteGraphique);
         placerCarte(carteGraphique, carte->getPosx(), carte->getPosy());
     }
 
     scene->setSceneRect(scene->itemsBoundingRect().adjusted(-20, -20, 20, 20));
+}
+
+void PlateauGraphique::mousePressEvent(QMouseEvent* event) {
+    if (event != nullptr && event->button() == Qt::LeftButton) {
+        QGraphicsItem* item = itemAt(event->position().toPoint());
+        if (auto* carteGraphique = dynamic_cast<CarteCoinsGraphique*>(item)) {
+            if (carteGraphique->estRetournable()) {
+                carteGraphique->retourner();
+                event->accept();
+                return;
+            }
+        }
+    }
+    QGraphicsView::mousePressEvent(event);
 }
 
 QGraphicsScene* PlateauGraphique::getScene() const {

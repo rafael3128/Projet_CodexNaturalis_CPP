@@ -5,6 +5,7 @@
 
 class QGraphicsItem;
 class QGraphicsScene;
+class QMouseEvent;
 class CarteCoinsGraphique;
 class Plateau;
 
@@ -19,6 +20,9 @@ public:
     QPointF positionCase(int x, int y) const;
 
     QGraphicsScene* getScene() const;
+
+protected:
+    void mousePressEvent(QMouseEvent* event) override;
 
 private:
     static constexpr int largeurCarte = 170;

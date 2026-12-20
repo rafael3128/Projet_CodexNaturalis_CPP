@@ -681,11 +681,20 @@ void FenetrePrincipale::rafraichirInterface() {
         ? "Phase : Piocher une carte"
         : "Phase : Poser une carte";
 
+    std::size_t nbCartesPlateau = 0;
+    for (const CarteCoins* c : courant.getPlateau()) {
+        if (c != nullptr) ++nbCartesPlateau;
+    }
+    const QString aideDepart = (phaseTour == PhaseTour::PoserCarte && nbCartesPlateau == 1)
+        ? " — Cliquez sur la carte de départ pour la retourner"
+        : "";
+
     lblTour->setText(
-        QString("Tour de %1 (%2 pts) — %3%4")
+        QString("Tour de %1 (%2 pts) — %3%4%5")
             .arg(QString::fromStdString(courant.getNom()))
             .arg(courant.getScore())
             .arg(phaseTxt)
+            .arg(aideDepart)
             .arg(jeu->estDernierTour() ? " [DERNIER TOUR]" : "")
     );
 
