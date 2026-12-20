@@ -21,7 +21,11 @@ PisteScoreGraphique::PisteScoreGraphique(QWidget* parent)
         auto* cellule = new QFrame(this);
         cellule->setFrameShape(QFrame::StyledPanel);
         cellule->setMinimumSize(56, 44);
-        cellule->setStyleSheet("QFrame { background-color: #f4f1e8; }");
+        if (position == 20) {
+            cellule->setStyleSheet("QFrame { background-color: #f0c040; border: 2px solid #b8860b; }");
+        } else {
+            cellule->setStyleSheet("QFrame { background-color: #f4f1e8; }");
+        }
 
         auto* contenu = new QVBoxLayout(cellule);
         contenu->setContentsMargins(3, 2, 3, 2);
