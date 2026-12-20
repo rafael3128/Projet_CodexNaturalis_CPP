@@ -4,7 +4,10 @@
 namespace {
     template <typename T>
     T* prendreVisible(std::array<T*, 2>& visibles, Pioche<T>& pioche, unsigned int idx) {
-        if (idx >= visibles.size() || visibles[idx] == nullptr) return nullptr;
+        if (idx >= visibles.size()) {
+            throw ExceptionGrave("Index de carte visible hors limites.");
+        }
+        if (visibles[idx] == nullptr) return nullptr;
         T* prise = visibles[idx];
         visibles[idx] = pioche.estVide() ? nullptr : pioche.piocher();
         return prise;
@@ -44,6 +47,15 @@ Jeu::Jeu(Joueur** j,
         }
         pisteScore.ajouterPion(&joueurs[i]->getPion());
     }
+
+    if (nbObjectifsCommuns > 0 && objectifsCommuns == nullptr) {
+        throw ExceptionGrave("Tableau d'objectifs communs nul alors que nbObj > 0");
+    }
+    for (unsigned int i = 0; i < nbObjectifsCommuns; ++i) {
+        if (objectifsCommuns[i] == nullptr) {
+            throw ExceptionGrave("Un des objectifs communs passé à Jeu est nul");
+        }
+    }
 }
 
 Joueur& Jeu::getJoueurCourant() {
@@ -76,7 +88,10 @@ CarteObjectif* Jeu::getObjectifCommun(unsigned int index) const {
 // Source unique de vérité pour l'attribution de points en cours de partie
 void Jeu::attribuerPoints(unsigned int indexJoueur, int points) {
     validerIndexJoueur(indexJoueur);
-    if (points <= 0) return;
+    if (points < 0) {
+        throw ExceptionGrave("Impossible d'attribuer un nombre de points négatif.");
+    }
+    if (points == 0) return;
 
     Joueur& joueur = *joueurs[indexJoueur];
     joueur.majScore(points);
@@ -143,11 +158,17 @@ void Jeu::initialiserCartesVisibles() {
 }
 
 CarteRessource* Jeu::getRessourceVisible(unsigned int idx) const {
-    return (idx < 2) ? ressourcesVisibles[idx] : nullptr;
+    if (idx >= ressourcesVisibles.size()) {
+        throw ExceptionGrave("Index de carte ressource visible hors limites.");
+    }
+    return ressourcesVisibles[idx];
 }
 
 CarteDorure* Jeu::getDorureVisible(unsigned int idx) const {
-    return (idx < 2) ? doruresVisibles[idx] : nullptr;
+    if (idx >= doruresVisibles.size()) {
+        throw ExceptionGrave("Index de carte dorure visible hors limites.");
+    }
+    return doruresVisibles[idx];
 }
 
 unsigned int Jeu::getNbCartesRessource() const {

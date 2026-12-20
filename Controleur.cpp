@@ -3,6 +3,7 @@
 #include <cctype>
 #include <limits>
 #include <random>
+#include <unordered_set>
 
 namespace {
     void effacerConsole() {
@@ -452,6 +453,10 @@ void Controleur::initialiserPartie() {
 }
 
 bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, int x, int y, bool recto) {
+    if (jeu == nullptr) {
+        throw ExceptionGrave("Aucune partie en cours pour poser une carte.");
+    }
+
     Joueur& joueur = jeu->getJoueur(indexJoueur);
     Main& mainJoueur = joueur.getMain();
 
@@ -466,14 +471,20 @@ bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, 
         throw ExceptionRetry("Cette carte ne peut pas être posée sur le plateau.");
     }
 
-    if (carteCoins->getRecto() != recto) {
+    const bool etaitRecto = carteCoins->getRecto();
+    if (etaitRecto != recto) {
         carteCoins->Retourner();
     }
 
-    int pointsGagnes = joueur.getPlateau().poserCarte(carteCoins, x, y);
-
-    if (pointsGagnes < 0) {
-        throw ExceptionRetry("Placement impossible à ces coordonnées.");
+    int pointsGagnes = 0;
+    try {
+        pointsGagnes = joueur.getPlateau().poserCarte(carteCoins, x, y);
+    }
+    catch (const ExceptionRetry&) {
+        if (carteCoins->getRecto() != etaitRecto) {
+            carteCoins->Retourner();
+        }
+        throw;
     }
 
     mainJoueur.retirer_carte_main(indexCarteMain);
@@ -487,7 +498,15 @@ bool Controleur::actionPoserCarte(unsigned int indexJoueur, int indexCarteMain, 
 }
 
 bool Controleur::actionPiocher(unsigned int indexJoueur, int choixPioche) {
+    if (jeu == nullptr) {
+        throw ExceptionGrave("Aucune partie en cours pour piocher une carte.");
+    }
+
     Joueur& joueur = jeu->getJoueur(indexJoueur);
+    if (joueur.getMain().getNbCarte() >= joueur.getMain().getMaxCarte()) {
+        throw ExceptionRetry("La main est déjà pleine, impossible de piocher.");
+    }
+
     Carte* nouvelleCarte = nullptr;
 
     switch (choixPioche) {
@@ -795,6 +814,23 @@ void Controleur::preparerPartieQt(
     bool solo,
     NiveauTybor niveau,
     const std::vector<std::pair<std::string, CouleurPion>>& specs) {
+    if (solo && specs.size() != 1) {
+        throw ExceptionRetry("Le mode solo nécessite exactement 1 joueur humain.");
+    }
+    if (!solo && (specs.size() < 2 || specs.size() > 4)) {
+        throw ExceptionRetry("Le mode multijoueur nécessite entre 2 et 4 joueurs.");
+    }
+
+    std::unordered_set<CouleurPion> couleursUtilisees;
+    for (const auto& [nom, couleur] : specs) {
+        if (nom.empty()) {
+            throw ExceptionRetry("Le nom d'un joueur ne peut pas être vide.");
+        }
+        if (!couleursUtilisees.insert(couleur).second) {
+            throw ExceptionRetry("Chaque joueur doit avoir une couleur de pion unique.");
+        }
+    }
+
     detruirePartie();
 
     objectifs  = CarteFactory::creerObjectifs();

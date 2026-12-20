@@ -365,7 +365,12 @@ class CarteCoins : public Carte {// Classe abstraite représentant une carte ave
     ~CarteCoins()= default;
     // méthodes
     void Retourner() {if(recto==true) {recto=false;} else {recto=true;}}// lors de la manipulation de l'objet, en fonction de l'attribut recto il faudra utiliser soit les coins recto soit les coins verso
-    void setPlacer() {if(placee==false) {placee=true;}}//maj de l'attribut placee lorsqu'une carte est placée sur le plateau
+    void setPlacer() {
+        if (placee) {
+            throw ExceptionGrave("Cette carte est déjà placée sur le plateau.");
+        }
+        placee = true;
+    }//maj de l'attribut placee lorsqu'une carte est placée sur le plateau
     void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw ExceptionGrave("La carte n'est pas placée sur le plateau");};}//maj de l'attribut position lorsqu'une carte est placée sur le plateau
 
     // Design Pattern Template Method : fixe le squelette invariant de l'affichage console

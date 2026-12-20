@@ -17,9 +17,10 @@ Joueur::~Joueur() {
 
 
 void Joueur::majScore(int point){
-    if (point > 0) {
-        score += point;
+    if (point < 0) {
+        throw ExceptionGrave("Le nombre de points ajouté au joueur ne peut pas être négatif.");
     }
+    score += point;
 }
 
 int Joueur::calculScoreFinal() {
@@ -64,19 +65,17 @@ void Main::ajouter_carte_main(Carte *c ){
 
 
 const Carte* Main::retirer_carte_main(int indice){
-    if (indice < 0 || indice >= nbCarte)
-        return nullptr;
-    else {
-        auto retour = carteMain[indice];
-        for (int i = indice; i<nbCarte-1;i++){
-            carteMain[i] = carteMain[i+1];
-        }
-        nbCarte--;
-        carteMain[nbCarte] = nullptr;
-
-        
-        return retour; 
+    if (indice < 0 || indice >= nbCarte) {
+        throw ExceptionRetry("Indice de carte invalide dans la main.");
     }
+    auto retour = carteMain[indice];
+    for (int i = indice; i<nbCarte-1;i++){
+        carteMain[i] = carteMain[i+1];
+    }
+    nbCarte--;
+    carteMain[nbCarte] = nullptr;
+
+    return retour;
 }
 
 void Main::ajouter_carte_objectif_commun(CarteObjectif *c) {
