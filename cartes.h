@@ -10,8 +10,6 @@
 #include <cstddef>
 #include "exception.h"
 
-using namespace std;
-
 enum class Symbole {// Les symboles = ressources + objets
 insecte,
 animal,
@@ -186,7 +184,7 @@ enum class CodeSchema {// les formes décrites sont du haut vers le bas => score
 diagonaleRouge, //trois cartes rouges en diagonale de droite à gauche
 diagonaleVert, // trois cartes vertes en diagonale de gauche à droite
 diagonaleBleu, //trois cartes bleues en diagonale de droite à gauche
-diagonaleViolet,//trois cartes bleues en diagonale de gauche à droite
+diagonaleViolet,//trois cartes violettes en diagonale de gauche à droite
 LRougeVert,//deux cartes rouges alignées verticalement (qui ne se touchent pas) et une carte verte sur le coin bas droit de la deuxième carte rouge (un espèce de L décalé)
 JVertViolet, //deux cartes vertes alignées verticalement (qui ne se touchent pas) et une carte violette sur le coin bas gauche de la deuxième carte verte (un espèce de J)
 LInvBleuRouge, //deux cartes bleues alignées verticalement (qui ne se touchent pas) et une carte rouge sur le coin haut droit de la première carte bleue (un espèce de L inversé)
@@ -273,11 +271,6 @@ class Coin { // Classe représentant un coin sur la carte
     Symbole getSymbole() const {return symbole;}
     // méthodes
     void couvrir() {etat=Etat::recouvert;} // on recouvre le coin quand une carte est placée dessus
-    void findepartie() {// on remet le coin à son état original => si il a été recouvert durant la partie
-        if (etat == Etat::recouvert) { 
-            etat = (symbole != Symbole::vide) ? Etat::visible : Etat::cache;
-        }
-    }
 };
 
 

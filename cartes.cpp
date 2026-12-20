@@ -148,7 +148,7 @@ std::vector<CarteObjectif*> CarteFactory::creerObjectifs() {
         cartes.push_back(new CarteObjectif(false, 14, 2, Condition::ressource, {Ressource::plante, Ressource::plante, Ressource::plante}, {}, CodeSchema()));
         cartes.push_back(new CarteObjectif(false, 15, 2, Condition::ressource, {Ressource::insecte, Ressource::insecte, Ressource::insecte}, {}, CodeSchema()));
         cartes.push_back(new CarteObjectif(false, 16, 2, Condition::ressource, {Ressource::animal, Ressource::animal, Ressource::animal}, {}, CodeSchema()));
-    } catch (const ExceptionGrave&) {
+    } catch (...) {
         libererVecteur(cartes);
         throw;
     }
@@ -164,7 +164,7 @@ std::vector<CarteDepart*> CarteFactory::creerDeparts() {
         cartes.push_back(new CarteDepart(20, {Coin(1,Etat::visible, Symbole::plante), Coin(2,Etat::visible, Symbole::insecte), Coin(3,Etat::visible, Symbole::animal), Coin(4,Etat::visible, Symbole::champignon)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::animal,Symbole::insecte, Symbole::vide}, true, TypeCarte::depart, Couleur::gris));
         cartes.push_back(new CarteDepart(21, {Coin(1,Etat::visible, Symbole::insecte), Coin(2,Etat::visible, Symbole::champignon), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::animal)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::visible, Symbole::vide), Coin(4,Etat::visible, Symbole::vide)}, {Symbole::animal,Symbole::insecte, Symbole::plante}, true, TypeCarte::depart, Couleur::gris));
         cartes.push_back(new CarteDepart(22, {Coin(1,Etat::visible, Symbole::champignon), Coin(2,Etat::visible, Symbole::animal), Coin(3,Etat::visible, Symbole::plante), Coin(4,Etat::visible, Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible, Symbole::vide), Coin(3,Etat::cache, Symbole::vide), Coin(4,Etat::cache, Symbole::vide)}, {Symbole::plante, Symbole::animal,Symbole::champignon}, true, TypeCarte::depart, Couleur::gris));
-    } catch (const ExceptionGrave&) {
+    } catch (...) {
         libererVecteur(cartes);
         throw;
     }
@@ -214,7 +214,7 @@ std::vector<CarteRessource*> CarteFactory::creerRessources() {
         cartes.push_back(new CarteRessource(60, {Coin(1,Etat::visible,Symbole::insecte), Coin(2,Etat::cache,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
         cartes.push_back(new CarteRessource(61, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::visible,Symbole::insecte)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
         cartes.push_back(new CarteRessource(62, {Coin(1,Etat::cache,Symbole::vide), Coin(2,Etat::visible,Symbole::insecte), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 1));
-    } catch (const ExceptionGrave&) {
+    } catch (...) {
         libererVecteur(cartes);
         throw;
     }
@@ -264,7 +264,7 @@ std::vector<CarteDorure*> CarteFactory::creerDorures() {
         cartes.push_back(new CarteDorure(100, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::parchemin), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::cache,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 3, {{Ressource::insecte,3}}, ConditionScore::rien));
         cartes.push_back(new CarteDorure(101, {Coin(1,Etat::cache,Symbole::vide), Coin(2,Etat::cache,Symbole::vide), Coin(3,Etat::visible,Symbole::plume), Coin(4,Etat::visible,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 3, {{Ressource::insecte,3}}, ConditionScore::rien));
         cartes.push_back(new CarteDorure(102, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::cache,Symbole::vide), Coin(4,Etat::cache,Symbole::vide)}, {Coin(1,Etat::visible,Symbole::vide), Coin(2,Etat::visible,Symbole::vide), Coin(3,Etat::visible,Symbole::vide), Coin(4,Etat::visible,Symbole::vide)}, Couleur::violet, 5, {{Ressource::insecte,5}}, ConditionScore::rien));
-    } catch (const ExceptionGrave&) {
+    } catch (...) {
         libererVecteur(cartes);
         throw;
     }
