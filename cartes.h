@@ -248,55 +248,7 @@ class CarteObjectif : public Carte, public InstancesLimitees<CarteObjectif, MaxC
   // destructeur
     ~CarteObjectif()=default;
   // methode
-    void afficher(int ligne, std::ostream& f) const override { //affichage de la carte objectif dans le terminal => ligne puisqu'elle n'a pas de coins
-      if (ligne!=-1) throw ExceptionGrave("Une carte objectif ne peut pas être placée");
-      switch (TypeCondition) {
-        case Condition::objet:
-          f << "Carte Objectif - Score: " << score << ", Condition: Objet, Sequence: ";
-          for (const auto& obj : sequenceObj) {
-            f << obj << " ";
-            }
-            f << std::endl;
-          break;
-        case Condition::ressource:
-          f << "Carte Objectif - Score: " << score << ", Condition: Ressource, Sequence: ";
-          for (const auto& res : sequenceRes) {
-            f << res << " ";
-            }
-          f << std::endl;
-          break;
-        case Condition::schema:
-          f << "Carte Objectif - Score: " << score << ", Condition: Schema, Code:";
-          switch (schemaCarte) {
-            case CodeSchema::diagonaleRouge:
-              f << " Diagonale Rouge";
-              break;
-            case CodeSchema::diagonaleVert:
-              f  << " Diagonale Vert";
-              break;
-            case CodeSchema::diagonaleBleu:
-              f << " Diagonale Bleu";
-              break;
-            case CodeSchema::diagonaleViolet:
-              f << " Diagonale Violet";
-              break;
-            case CodeSchema::LRougeVert:
-              f << " L Rouge Vert";
-              break;
-            case CodeSchema::JVertViolet:
-              f << " J Vert Violet";
-              break;
-            case CodeSchema::LInvBleuRouge:
-              f << " L Inverse Bleu Rouge";
-              break;
-            case CodeSchema::JInvVioletBleu:
-              f << " J Inverse Violet Bleu";
-              break;
-          }
-          f << std::endl;
-          break;
-      }
-    }
+    void afficher(int ligne, std::ostream& f) const override ; 
  };
 
 
@@ -340,25 +292,8 @@ class CarteCoins : public Carte {// Classe abstraite représentant une carte ave
     int posx;// position x de la carte
     int posy;// position y de la carte
   protected:
-    std::string coinToStr(const Coin& c) const {// méthode pour afficher un coin en fonction de son état
-        if (c.getEtat() == Etat::cache) return "     "; // 5 espaces (même largeur que "[Ins]")
-        return "[" + symToStr(c.getSymbole()) + DefinirCouleurTexte(getCouleur()) + "]";
-    }
-
-      Symbole getRessourceCentrale() const {// méthode pour obtenir la ressource centrale de la carte en fonction de sa couleur
-        switch (getCouleur()) {
-            case Couleur::violet:
-              return Symbole::insecte;       
-            case Couleur::bleu:
-              return Symbole::animal;              
-            case Couleur::vert:
-              return Symbole::plante;               
-            case Couleur::rouge:
-              return Symbole::champignon;
-            default :  
-              return Symbole::vide;               
-        }
-      };
+    std::string coinToStr(const Coin& c) const;
+    Symbole getRessourceCentrale() const;
 
     // Opération primitive du Template Method : chaque sous-classe fournit sa ligne centrale
     virtual std::array<std::string, 3> getLigneCentrale() const = 0;
@@ -395,30 +330,7 @@ class CarteCoins : public Carte {// Classe abstraite représentant une carte ave
     void setPosition(int x, int y) {if(placee==true) {posx=x; posy=y;} else {throw ExceptionGrave("La carte n'est pas placée sur le plateau");};}//maj de l'attribut position lorsqu'une carte est placée sur le plateau
 
     // Design Pattern Template Method : fixe le squelette invariant de l'affichage console
-    void afficher(int ligne, std::ostream& f) const override final {
-      if (ligne < 0 || ligne > 2) {
-        throw ExceptionGrave("La ligne doit être entre 0 et 2");
-      }
-      const std::array<Coin, 4>& coins = getRecto() ? getCoinsRecto() : getCoinsVerso();
-      std::array<std::string, 3> ligneAffichee;
-      switch (ligne) {
-        case 0:
-          ligneAffichee = {coinToStr(coins[0]), "---", coinToStr(coins[1])};
-          break;
-        case 1:
-          ligneAffichee = getLigneCentrale();
-          break;
-        case 2:
-          ligneAffichee = {coinToStr(coins[2]), "---", coinToStr(coins[3])};
-          break;
-      }
-
-      f << DefinirCouleurTexte(getCouleur());
-      for (const auto& cellule : ligneAffichee) {
-        f << cellule;
-      }
-      f << "\033[0m";
-    }
+    void afficher(int ligne, std::ostream& f) const override final;
       };
   
 
@@ -430,12 +342,7 @@ private :
 public :
   unsigned int getScore() const {return score;}
 protected :
-  std::array<std::string, 3> getLigneCentrale() const override {
-    if (getRecto()) {
-      return {"|    ", std::to_string(getScore()) + "  ", "    |"};
-    }
-    return {"|    ", symToStr(getRessourceCentrale()) + DefinirCouleurTexte(getCouleur()), "    |"};
-  }
+  std::array<std::string, 3> getLigneCentrale() const override;
 };
 
 
@@ -453,19 +360,7 @@ public :
   std::unordered_map<Ressource, int> getConditionPlacement() const {return conditionPlacement;}
   ConditionScore getConditionScore() const {return conditionScore;}
 protected :
-  std::array<std::string, 3> getLigneCentrale() const override {
-    if (getRecto()) {
-      std::ostringstream centre;
-      if (score > 0) {
-        centre << score << "[" << conditionScore << "]";
-      }
-      for (const auto& [ressource, quantite] : conditionPlacement) {
-        centre << " " << quantite << ressource;
-      }
-      return {"|   ", centre.str() + DefinirCouleurTexte(getCouleur()), "   |"};
-    }
-    return {"|   ", symToStr(getRessourceCentrale()) + DefinirCouleurTexte(getCouleur()), "   |"};
-  }
+  std::array<std::string, 3> getLigneCentrale() const override;
 };
 
 
@@ -479,12 +374,7 @@ class CarteDepart : public CarteCoins, public InstancesLimitees<CarteDepart, Max
   public :
     std::array<Symbole, 3> getSymbolesCentrauxVerso() const { return symbolesCentrauxVerso;}
   protected :
-    std::array<std::string, 3> getLigneCentrale() const override {
-      if (getRecto()) {
-        return {"|", "           ", "|"};
-      }
-      return {"| ", symToStr(symbolesCentrauxVerso[0]) + symToStr(symbolesCentrauxVerso[1]) + symToStr(symbolesCentrauxVerso[2]), " |"};
-    }
+    std::array<std::string, 3> getLigneCentrale() const override;
 };
 
 // Patron de fonction utilitaire pour libérer un vecteur de pointeurs alloués dynamiquement
