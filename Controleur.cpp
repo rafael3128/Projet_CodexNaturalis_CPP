@@ -889,12 +889,7 @@ void Controleur::preparerPartieQt(
             j.getPlateau().poserCarte(dep, 0, 0);
         }
 
-        if (!jeu->objectifsVides()) {
-            CarteObjectif* secret = jeu->piocherObjectif();
-            if (secret != nullptr) {
-                j.getMain().ajouter_carte_objectif_secret(secret);
-            }
-        }
+        // L'objectif secret est choisi ensuite par chaque joueur dans l'interface Qt
 
         for (unsigned int k = 0; k < jeu->getNbObjectifsCommuns() && k < 2; ++k) {
             CarteObjectif* objCommun = jeu->getObjectifCommun(k);

@@ -8,10 +8,13 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
 #include <QLineEdit>
 #include <QMessageBox>
+#include <QPixmap>
 #include <QPushButton>
+#include <QSize>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTabWidget>
@@ -30,6 +33,18 @@ namespace {
             case CouleurPion::Violet: return "Violet";
         }
         return "Inconnu";
+    }
+
+    QPixmap chargerImageObjectif(const CarteObjectif* obj, int largeur, int hauteur) {
+        if (obj == nullptr) {
+            return {};
+        }
+        const QString chemin = QString(":/cartes/recto/%1_recto.png").arg(obj->getId());
+        QPixmap pix(chemin);
+        if (pix.isNull()) {
+            return {};
+        }
+        return pix.scaled(largeur, hauteur, Qt::KeepAspectRatio, Qt::SmoothTransformation);
     }
 }
 
@@ -123,7 +138,65 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     layoutSaisie->addWidget(btnRetourSaisie, 0, Qt::AlignHCenter);
     pileEcrans->addWidget(pageSaisieJoueur);
 
-    // Index 3 : Vue de jeu
+    // Index 3 : Choix de l'objectif secret (tour par tour)
+    pageChoixObjectif = new QWidget(pileEcrans);
+    auto* layoutObj = new QVBoxLayout(pageChoixObjectif);
+    layoutObj->setAlignment(Qt::AlignCenter);
+    layoutObj->setSpacing(16);
+
+    lblTitreChoixObjectif = new QLabel("Choix de l'objectif secret", pageChoixObjectif);
+    lblTitreChoixObjectif->setStyleSheet("font-size: 22px; font-weight: bold;");
+    lblTitreChoixObjectif->setAlignment(Qt::AlignCenter);
+
+    auto* lblCommunsTitre = new QLabel("Objectifs communs de la partie :", pageChoixObjectif);
+    lblCommunsTitre->setStyleSheet("font-size: 16px; font-weight: bold;");
+    lblCommunsTitre->setAlignment(Qt::AlignCenter);
+
+    auto* layoutCommuns = new QHBoxLayout();
+    layoutCommuns->setAlignment(Qt::AlignCenter);
+    layoutCommuns->setSpacing(20);
+    for (int i = 0; i < 2; ++i) {
+        auto* lblImg = new QLabel(pageChoixObjectif);
+        lblImg->setFixedSize(220, 150);
+        lblImg->setAlignment(Qt::AlignCenter);
+        lblImg->setStyleSheet("border: 1px solid #888; border-radius: 8px; background: #1e1e1e;");
+        lblObjectifsCommunsImg[static_cast<std::size_t>(i)] = lblImg;
+        layoutCommuns->addWidget(lblImg);
+    }
+
+    auto* lblSecretTitre = new QLabel("Cliquez sur l'objectif secret que vous souhaitez garder :", pageChoixObjectif);
+    lblSecretTitre->setStyleSheet("font-size: 16px; font-weight: bold;");
+    lblSecretTitre->setAlignment(Qt::AlignCenter);
+
+    auto* layoutSecrets = new QHBoxLayout();
+    layoutSecrets->setAlignment(Qt::AlignCenter);
+    layoutSecrets->setSpacing(24);
+    for (int i = 0; i < 2; ++i) {
+        auto* btn = new QPushButton(pageChoixObjectif);
+        btn->setFixedSize(260, 185);
+        btn->setIconSize(QSize(240, 165));
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setStyleSheet(
+            "QPushButton { border: 2px solid #888; border-radius: 10px; background: #1e1e1e; padding: 6px; }"
+            "QPushButton:hover { border: 3px solid #f0c040; }"
+        );
+        btnsObjectifSecret[static_cast<std::size_t>(i)] = btn;
+        layoutSecrets->addWidget(btn);
+
+        connect(btn, &QPushButton::clicked, this, [this, i]() {
+            choisirObjectifSecret(i);
+        });
+    }
+
+    layoutObj->addWidget(lblTitreChoixObjectif);
+    layoutObj->addWidget(lblCommunsTitre);
+    layoutObj->addLayout(layoutCommuns);
+    layoutObj->addSpacing(12);
+    layoutObj->addWidget(lblSecretTitre);
+    layoutObj->addLayout(layoutSecrets);
+    pileEcrans->addWidget(pageChoixObjectif);
+
+    // Index 4 : Vue de jeu
     pageJeu = new QWidget(pileEcrans);
     auto* layoutJeu = new QVBoxLayout(pageJeu);
 
@@ -325,10 +398,114 @@ void FenetrePrincipale::lancerPartieDepuisConfig() {
     }
     phaseTour = PhaseTour::PoserCarte;
     indexCarteSelectionnee = 0;
-    menuAccueil->setPartieEnCoursDisponible(true);
+    indexJoueurChoixObjectif = 0;
+    objectifsSecretsProposes = { nullptr, nullptr };
 
-    rafraichirInterface();
-    afficherVueJeu();
+    preparerEcranChoixObjectif();
+}
+
+void FenetrePrincipale::preparerEcranChoixObjectif() {
+    Jeu* jeu = controleur.getJeu();
+    if (jeu == nullptr) {
+        afficherMenuAccueil();
+        return;
+    }
+
+    if (indexJoueurChoixObjectif >= jeu->getNbJoueurs()) {
+        menuAccueil->setPartieEnCoursDisponible(true);
+        afficherVueJeu();
+        return;
+    }
+
+    // Masquer les objectifs secrets du joueur précédent avant le passage de tour
+    for (QPushButton* btn : btnsObjectifSecret) {
+        btn->setIcon(QIcon());
+        btn->setText("");
+    }
+
+    const Joueur& joueur = jeu->getJoueur(indexJoueurChoixObjectif);
+
+    if (jeu->getNbJoueurs() > 1) {
+        QMessageBox::information(
+            this,
+            "Choix de l'objectif secret",
+            QString("C'est au tour de %1 de choisir son objectif secret.\n\n"
+                    "Les autres joueurs sont priés de ne pas regarder l'écran.")
+                .arg(QString::fromStdString(joueur.getNom()))
+        );
+    }
+
+    lblTitreChoixObjectif->setText(
+        QString("Choix de l'objectif secret — %1 (%2 / %3)")
+            .arg(QString::fromStdString(joueur.getNom()))
+            .arg(indexJoueurChoixObjectif + 1)
+            .arg(jeu->getNbJoueurs())
+    );
+
+    // Affichage des 2 objectifs communs
+    for (unsigned int k = 0; k < 2; ++k) {
+        QLabel* lbl = lblObjectifsCommunsImg[k];
+        const CarteObjectif* objCommun = (k < jeu->getNbObjectifsCommuns())
+            ? jeu->getObjectifCommun(k)
+            : nullptr;
+        QPixmap pix = chargerImageObjectif(objCommun, 210, 140);
+        if (!pix.isNull()) {
+            lbl->setPixmap(pix);
+        } else {
+            lbl->setText(objCommun ? QString("Objectif #%1").arg(objCommun->getId()) : "Aucun");
+        }
+    }
+
+    // Pioche de 2 objectifs secrets proposés au joueur courant
+    objectifsSecretsProposes = { nullptr, nullptr };
+    try {
+        for (std::size_t i = 0; i < 2; ++i) {
+            objectifsSecretsProposes[i] = jeu->piocherObjectif();
+            QPushButton* btn = btnsObjectifSecret[i];
+            QPixmap pix = chargerImageObjectif(objectifsSecretsProposes[i], 240, 165);
+            if (!pix.isNull()) {
+                btn->setIcon(QIcon(pix));
+                btn->setText("");
+            } else {
+                btn->setIcon(QIcon());
+                btn->setText(QString("Objectif #%1").arg(objectifsSecretsProposes[i]->getId()));
+            }
+            btn->setToolTip(QString("Choisir l'objectif secret #%1").arg(objectifsSecretsProposes[i]->getId()));
+        }
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        controleur.terminerPartieQt();
+        afficherMenuAccueil();
+        return;
+    }
+
+    pileEcrans->setCurrentWidget(pageChoixObjectif);
+}
+
+void FenetrePrincipale::choisirObjectifSecret(int choix) {
+    if (choix < 0 || choix > 1) {
+        return;
+    }
+    Jeu* jeu = controleur.getJeu();
+    if (jeu == nullptr || indexJoueurChoixObjectif >= jeu->getNbJoueurs()) {
+        return;
+    }
+
+    CarteObjectif* choisi = objectifsSecretsProposes[static_cast<std::size_t>(choix)];
+    if (choisi == nullptr) {
+        return;
+    }
+
+    try {
+        jeu->getJoueur(indexJoueurChoixObjectif).getMain().ajouter_carte_objectif_secret(choisi);
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        return;
+    }
+
+    objectifsSecretsProposes = { nullptr, nullptr };
+    ++indexJoueurChoixObjectif;
+    preparerEcranChoixObjectif();
 }
 
 void FenetrePrincipale::afficherMenuAccueil() {

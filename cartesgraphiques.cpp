@@ -65,7 +65,7 @@ void CarteObjectifGraphique::majImage() {
     if(carteobjectif == nullptr){
         return;
     }
-    const QString chemin = QString(":/cartes/recto/%1.recto.png").arg(carteobjectif->getId());
+    const QString chemin = QString(":/cartes/recto/%1_recto.png").arg(carteobjectif->getId());
 
     QPixmap pix(chemin);
     if (pix.isNull()) {

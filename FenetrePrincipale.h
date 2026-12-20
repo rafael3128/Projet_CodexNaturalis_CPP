@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <array>
 #include <string>
 #include <utility>
 #include <vector>
@@ -31,6 +32,7 @@ private slots:
     void validerJoueurCourant();
     void retourSaisieJoueur();
     void lancerPartieDepuisConfig();
+    void choisirObjectifSecret(int choix);
     void afficherMenuAccueil();
     void afficherVueJeu();
 
@@ -45,6 +47,7 @@ private:
     };
 
     void preparerEcranSaisieJoueur();
+    void preparerEcranChoixObjectif();
     void rafraichirInterface();
     void executerTourTyborEtSuivant();
     void afficherFinDePartie();
@@ -59,11 +62,14 @@ private:
     int configNbJoueurs = 1;
     std::vector<std::pair<std::string, CouleurPion>> specsEnCours;
     std::vector<CouleurPion> couleursRestantes;
+    unsigned int indexJoueurChoixObjectif = 0;
+    std::array<CarteObjectif*, 2> objectifsSecretsProposes = { nullptr, nullptr };
 
     QStackedWidget* pileEcrans = nullptr;
     MenuDemarrageWidget* menuAccueil = nullptr;
     QWidget* pageConfig = nullptr;
     QWidget* pageSaisieJoueur = nullptr;
+    QWidget* pageChoixObjectif = nullptr;
     QWidget* pageJeu = nullptr;
 
     // Page 1 : Configuration mode & nombre de joueurs
@@ -77,7 +83,12 @@ private:
     QComboBox* cmbCouleurJoueur = nullptr;
     QPushButton* btnValiderJoueur = nullptr;
 
-    // Page 3 : Jeu
+    // Page 3 : Choix de l'objectif secret (tour par tour)
+    QLabel* lblTitreChoixObjectif = nullptr;
+    std::array<QLabel*, 2> lblObjectifsCommunsImg = { nullptr, nullptr };
+    std::array<QPushButton*, 2> btnsObjectifSecret = { nullptr, nullptr };
+
+    // Page 4 : Jeu
     QLabel* lblTour = nullptr;
     QLabel* lblInfosJoueurs = nullptr;
     QLabel* lblObjectifs = nullptr;
