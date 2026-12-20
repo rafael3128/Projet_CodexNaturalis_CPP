@@ -105,8 +105,8 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     auto* zoneMain = new QHBoxLayout();
     for (int i = 0; i < 3; ++i) {
         auto* btn = new QPushButton(pageJeu);
-        btn->setIconSize(QSize(170, 120));
-        btn->setMinimumSize(190, 140);
+        btn->setIconSize(QSize(85, 60));
+        btn->setMinimumSize(90, 65);
         btn->setCheckable(true);
         btnsMain.push_back(btn);
         zoneMain->addWidget(btn);

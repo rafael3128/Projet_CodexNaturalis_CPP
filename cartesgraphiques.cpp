@@ -81,5 +81,5 @@ void CarteObjectifGraphique::majImage() {
         qDebug() << "Image introuvable :" << chemin;
         return;
     }
-    setPixmap(pix.scaled(170, 120, Qt::KeepAspectRatio, Qt::SmoothTransformation));
+    setPixmap(pix.scaled(85, 60, Qt::KeepAspectRatio, Qt::SmoothTransformation));
 }

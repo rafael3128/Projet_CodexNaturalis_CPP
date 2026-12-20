@@ -16,7 +16,7 @@ void majBoutonCarte(QPushButton* btn, const Carte* c, bool actif, const QString&
             btn->setIcon(QIcon());
             btn->setText(QString("%1 #%2").arg(libelle).arg(c->getId()));   // repli sur le texte
         } else {
-            pix = pix.scaled(170, 120, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+            pix = pix.scaled(85, 60, Qt::KeepAspectRatio, Qt::SmoothTransformation);
             btn->setText("");
             btn->setIcon(QIcon(pix));
             btn->setIconSize(pix.size());
@@ -39,20 +39,20 @@ PiocheWidget::PiocheWidget(QWidget* parent)
 
     for (int i = 0; i < 2; ++i) {
         btnsRessourceVisible[i] = new QPushButton(this);
-        btnsRessourceVisible[i]->setFixedSize(180, 123);
+        btnsRessourceVisible[i]->setFixedSize(90, 65);
         grid->addWidget(btnsRessourceVisible[i], 0, i);
 
         btnsDorureVisible[i] = new QPushButton(this);
-        btnsDorureVisible[i]->setFixedSize(180, 123);
+        btnsDorureVisible[i]->setFixedSize(90, 65);
         grid->addWidget(btnsDorureVisible[i], 1, i);
     }
 
     btnPiocheRessource = new QPushButton(this);
-    btnPiocheRessource->setFixedSize(180, 130);
+    btnPiocheRessource->setFixedSize(120, 65);
     grid->addWidget(btnPiocheRessource, 0, 2);
 
     btnPiocheDorure = new QPushButton(this);
-    btnPiocheDorure->setFixedSize(180, 130);
+    btnPiocheDorure->setFixedSize(120, 65);
     grid->addWidget(btnPiocheDorure, 1, 2);
 
     mainLayout->addLayout(grid);
