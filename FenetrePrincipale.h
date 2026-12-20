@@ -26,10 +26,7 @@ class FenetrePrincipale : public QMainWindow {
 
 public:
     explicit FenetrePrincipale(QWidget* parent = nullptr);
-    bool suivreJoueurCourant = true;
-    unsigned int indexPlateauAffiche = 0;
-    QComboBox* cmbPlateauJoueur = nullptr;
-    QPushButton* btnMonPlateau = nullptr;
+   
 
 private slots:
     void onPlateauJoueurChange(int index);
@@ -48,6 +45,11 @@ private slots:
     void onCartePiochee(int choixPioche);
 
 private:
+     bool suivreJoueurCourant = true;
+    unsigned int indexPlateauAffiche = 0;
+    QComboBox* cmbPlateauJoueur = nullptr;
+    QPushButton* btnMonPlateau = nullptr;
+
     enum class PhaseTour {
         PoserCarte,
         PiocherCarte,
