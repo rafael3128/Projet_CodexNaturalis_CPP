@@ -11,6 +11,7 @@
 #include <QIcon>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QSignalBlocker>
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
@@ -252,7 +253,17 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     zoneObjectifs->addStretch();
     layoutJeu->addLayout(zoneObjectifs);
 
-    auto* onglets = new QTabWidget(pageJeu);
+    auto* barrePlateau = new QHBoxLayout();
+    barrePlateau->addWidget(new QLabel("Plateau affiché :", pageJeu));
+    cmbPlateauJoueur = new QComboBox(pageJeu);
+    cmbPlateauJoueur->setMinimumWidth(220);
+    btnMonPlateau = new QPushButton("Revenir à mon plateau", pageJeu);
+    barrePlateau->addWidget(cmbPlateauJoueur);
+    barrePlateau->addWidget(btnMonPlateau);
+    barrePlateau->addStretch();
+    layoutJeu->addLayout(barrePlateau);
+
+     auto* onglets = new QTabWidget(pageJeu);
     plateau = new PlateauGraphique(onglets);
     pisteScoreGraphique = new PisteScoreGraphique(onglets);
     onglets->addTab(plateau, "Plateau");
@@ -341,6 +352,10 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
             this, &FenetrePrincipale::poserCarteSelectionnee);
     connect(piocheWidget, &PiocheWidget::cartePiochee,
             this, &FenetrePrincipale::onCartePiochee);
+    connect(cmbPlateauJoueur, QOverload<int>::of(&QComboBox::currentIndexChanged),
+        this, &FenetrePrincipale::onPlateauJoueurChange);
+    connect(btnMonPlateau, &QPushButton::clicked,
+        this, &FenetrePrincipale::revenirSurMonPlateau);
 
     afficherMenuAccueil();
 }
@@ -655,6 +670,21 @@ void FenetrePrincipale::executerTourTyborEtSuivant() {
     rafraichirInterface();
 }
 
+void FenetrePrincipale::onPlateauJoueurChange(int index) {
+    Jeu* jeu = controleur.getJeu();
+    if (jeu == nullptr || index < 0 || static_cast<unsigned int>(index) >= jeu->getNbJoueurs()) {
+        return;
+    }
+    indexPlateauAffiche = static_cast<unsigned int>(index);
+    suivreJoueurCourant = (indexPlateauAffiche == jeu->getIndexJoueurCourant());
+    rafraichirInterface();
+}
+
+void FenetrePrincipale::revenirSurMonPlateau() {
+    suivreJoueurCourant = true;
+    rafraichirInterface();
+}
+
 void FenetrePrincipale::afficherFinDePartie() {
     Jeu* jeu = controleur.getJeu();
     if (jeu == nullptr) return;
@@ -678,7 +708,16 @@ void FenetrePrincipale::rafraichirInterface() {
     Jeu* jeu = controleur.getJeu();
     if (jeu == nullptr) return;
 
+    const unsigned int idxCourant = jeu->getIndexJoueurCourant();
+    if (suivreJoueurCourant || indexPlateauAffiche >= jeu->getNbJoueurs()) {
+        indexPlateauAffiche = idxCourant;
+        suivreJoueurCourant = true;
+    }
+
     const Joueur& courant = jeu->getJoueurCourant();
+    Joueur& joueurAffiche = jeu->getJoueur(indexPlateauAffiche);
+    const bool vueAdverse = (indexPlateauAffiche != idxCourant);
+
     QString phaseTxt = (phaseTour == PhaseTour::PiocherCarte)
         ? "Phase : Piocher une carte"
         : "Phase : Poser une carte";
@@ -691,28 +730,53 @@ void FenetrePrincipale::rafraichirInterface() {
         ? " — Cliquez sur la carte de départ pour la retourner"
         : "";
 
+    const QString suffixeConsultation = vueAdverse
+        ? QString(" — [Consultation : %1]").arg(QString::fromStdString(joueurAffiche.getNom()))
+        : QString();
+
     lblTour->setText(
-        QString("Tour de %1 (%2 pts) — %3%4%5")
-            .arg(QString::fromStdString(courant.getNom()))
-            .arg(courant.getScore())
-            .arg(phaseTxt)
-            .arg(aideDepart)
-            .arg(jeu->estDernierTour() ? " [DERNIER TOUR]" : "")
+        QString("Tour de %1 (%2 pts) — %3%4%5%6")
+        .arg(QString::fromStdString(courant.getNom()))
+        .arg(courant.getScore())
+        .arg(phaseTxt)
+        .arg(aideDepart)
+        .arg(jeu->estDernierTour() ? " [DERNIER TOUR]" : "")
+        .arg(suffixeConsultation)
     );
+
+    if (cmbPlateauJoueur != nullptr) {
+        QSignalBlocker blocker(cmbPlateauJoueur);
+        cmbPlateauJoueur->clear();
+        for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
+            const Joueur& j = jeu->getJoueur(i);
+            QString libelle = QString("%1 [%2]")
+                .arg(QString::fromStdString(j.getNom()))
+                .arg(QString::fromStdString(j.getPion().getCouleurString()));
+            if (i == idxCourant) {
+                libelle += " (à vous)";
+            }
+            cmbPlateauJoueur->addItem(libelle);
+        }
+        cmbPlateauJoueur->setCurrentIndex(static_cast<int>(indexPlateauAffiche));
+    }
+    if (btnMonPlateau != nullptr) {
+        btnMonPlateau->setEnabled(vueAdverse);
+    }
 
     QStringList infos;
     for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
         const Joueur& j = jeu->getJoueur(i);
         infos << QString("%1 [%2]: %3 pts")
-                     .arg(QString::fromStdString(j.getNom()))
-                     .arg(QString::fromStdString(j.getPion().getCouleurString()))
-                     .arg(j.getScore());
+            .arg(QString::fromStdString(j.getNom()))
+            .arg(QString::fromStdString(j.getPion().getCouleurString()))
+            .arg(j.getScore());
     }
     if (controleur.estModeSolo() && controleur.getTybor() != nullptr) {
         infos << QString("Tybor: %1 pts").arg(controleur.getTybor()->getScore());
         ressourcesTyborWidget->setVisible(true);
         ressourcesTyborWidget->rafraichir(*controleur.getTybor());
-    } else {
+    }
+    else {
         ressourcesTyborWidget->setVisible(false);
     }
     lblInfosJoueurs->setText("Joueurs : " + infos.join(" | "));
@@ -724,14 +788,16 @@ void FenetrePrincipale::rafraichirInterface() {
         QPixmap pix = chargerImageObjectif(obj, largeurImageObjectifJeu, hauteurImageObjectifJeu);
         if (!pix.isNull()) {
             lbl->setPixmap(pix);
-        } else {
+        }
+        else {
             lbl->setText(obj ? QString("Commun #%1").arg(obj->getId()) : "Aucun");
         }
         if (obj != nullptr) {
             std::ostringstream tip;
             obj->afficher(-1, tip);
             lbl->setToolTip(QString::fromStdString(tip.str()));
-        } else {
+        }
+        else {
             lbl->setToolTip("");
         }
     }
@@ -740,18 +806,20 @@ void FenetrePrincipale::rafraichirInterface() {
     QPixmap pixSecret = chargerImageObjectif(secret, largeurImageObjectifJeu, hauteurImageObjectifJeu);
     if (!pixSecret.isNull()) {
         lblObjectifSecretJeu->setPixmap(pixSecret);
-    } else {
+    }
+    else {
         lblObjectifSecretJeu->setText(secret ? QString("Secret #%1").arg(secret->getId()) : "Aucun");
     }
     if (secret != nullptr) {
         std::ostringstream tip;
         secret->afficher(-1, tip);
         lblObjectifSecretJeu->setToolTip(QString::fromStdString(tip.str()));
-    } else {
+    }
+    else {
         lblObjectifSecretJeu->setToolTip("");
     }
 
-    plateau->rafraichir(courant.getPlateau());
+    plateau->rafraichir(joueurAffiche.getPlateau());
     pisteScoreGraphique->rafraichir(
         jeu->getPisteScore(),
         *jeu,
@@ -759,6 +827,14 @@ void FenetrePrincipale::rafraichirInterface() {
     );
 
     const Main& mainCourante = courant.getMain();
+    if (mainCourante.getNbCarte() == 0) {
+        indexCarteSelectionnee = -1;
+    }
+    else if (indexCarteSelectionnee < 0 || indexCarteSelectionnee >= mainCourante.getNbCarte()) {
+        indexCarteSelectionnee = 0;
+    }
+
+    const bool peutPoser = (phaseTour == PhaseTour::PoserCarte && !vueAdverse && mainCourante.getNbCarte() > 0);
     for (int i = 0; i < static_cast<int>(btnsMain.size()); ++i) {
         QPushButton* btn = btnsMain[static_cast<std::size_t>(i)];
         if (i < mainCourante.getNbCarte() && mainCourante.getCarteMain()[i] != nullptr) {
@@ -767,14 +843,16 @@ void FenetrePrincipale::rafraichirInterface() {
             if (auto* cc = dynamic_cast<CarteCoins*>(c)) {
                 btn->setIcon(QIcon(pixmapCarteCoins(cc, chkRecto->isChecked())));
                 btn->setText("");
-            } else {
+            }
+            else {
                 btn->setIcon(QIcon());
                 btn->setText(QString("#%1").arg(c->getId()));
             }
             btn->setToolTip(QString("Carte #%1").arg(c->getId()));
-            btn->setEnabled(phaseTour == PhaseTour::PoserCarte);
+            btn->setEnabled(peutPoser);
             btn->setChecked(i == indexCarteSelectionnee);
-        } else {
+        }
+        else {
             btn->setIcon(QIcon());
             btn->setText("(Vide)");
             btn->setToolTip(QString());
@@ -783,6 +861,6 @@ void FenetrePrincipale::rafraichirInterface() {
         }
     }
 
-    btnPoser->setEnabled(phaseTour == PhaseTour::PoserCarte && mainCourante.getNbCarte() > 0);
+    btnPoser->setEnabled(peutPoser);
     piocheWidget->rafraichir(jeu, phaseTour == PhaseTour::PiocherCarte);
 }
