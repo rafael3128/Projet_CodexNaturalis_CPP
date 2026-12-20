@@ -26,8 +26,15 @@ class FenetrePrincipale : public QMainWindow {
 
 public:
     explicit FenetrePrincipale(QWidget* parent = nullptr);
+    bool suivreJoueurCourant = true;
+    unsigned int indexPlateauAffiche = 0;
+    QComboBox* cmbPlateauJoueur = nullptr;
+    QPushButton* btnMonPlateau = nullptr;
 
 private slots:
+    void onPlateauJoueurChange(int index);
+    void revenirSurMonPlateau();
+
     void ouvrirConfigurationPartie();
     void commencerSaisieJoueurs();
     void validerJoueurCourant();
