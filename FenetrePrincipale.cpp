@@ -262,10 +262,11 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
 
     // Main du joueur + placement
     auto* zoneMain = new QHBoxLayout();
+    zoneMain->setSpacing(8);
     for (int i = 0; i < 3; ++i) {
         auto* btn = new QPushButton(pageJeu);
         btn->setIconSize(QSize(85, 60));
-        btn->setMinimumSize(90, 65);
+        btn->setFixedSize(98, 70);
         btn->setCheckable(true);
         btnsMain.push_back(btn);
         zoneMain->addWidget(btn);
@@ -282,18 +283,30 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     chkRecto->setChecked(true);
     connect(chkRecto, &QCheckBox::toggled, this, &FenetrePrincipale::rafraichirInterface);
 
+    auto* lblCoordX = new QLabel("X :", pageJeu);
     spnCoordX = new QSpinBox(pageJeu);
     spnCoordX->setRange(-20, 20);
+    spnCoordX->setFixedWidth(68);
+
+    auto* lblCoordY = new QLabel("Y :", pageJeu);
     spnCoordY = new QSpinBox(pageJeu);
     spnCoordY->setRange(-20, 20);
+    spnCoordY->setFixedWidth(68);
 
     btnPoser = new QPushButton("Poser la carte", pageJeu);
+    btnPoser->setFixedHeight(34);
+
+    zoneMain->addSpacing(16);
     zoneMain->addWidget(chkRecto);
-    zoneMain->addWidget(new QLabel("X:", pageJeu));
+    zoneMain->addSpacing(12);
+    zoneMain->addWidget(lblCoordX);
     zoneMain->addWidget(spnCoordX);
-    zoneMain->addWidget(new QLabel("Y:", pageJeu));
+    zoneMain->addSpacing(8);
+    zoneMain->addWidget(lblCoordY);
     zoneMain->addWidget(spnCoordY);
+    zoneMain->addSpacing(12);
     zoneMain->addWidget(btnPoser);
+    zoneMain->addStretch();
     layoutJeu->addLayout(zoneMain);
 
     piocheWidget = new PiocheWidget(pageJeu);
