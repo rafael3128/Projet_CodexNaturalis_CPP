@@ -24,11 +24,6 @@ add_executable(LO21-CodexNaturalis
     ${MODELE_SOURCES}
 )
 
-target_sources(LO21-CodexNaturalis
-    PRIVATE
-        cartes/cartes.qrc
-)
-
 target_include_directories(LO21-CodexNaturalis PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}
 )
