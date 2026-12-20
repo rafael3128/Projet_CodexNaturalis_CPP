@@ -138,7 +138,28 @@ visible,
 cache,
 recouvert};
 
+template <typename T, unsigned int MAX>
+class InstancesLimitees {
+    inline static unsigned int nb = 0;   // un compteur distinct pour chaque carte
+protected:
+    InstancesLimitees() {
+        if (nb >= MAX)
+            throw ExceptionGrave("Impossible de créer plus de " + std::to_string(MAX) + " cartes de ce type");
+        ++nb;
+    }
+    InstancesLimitees(const InstancesLimitees&) = delete;
+    ~InstancesLimitees() { --nb; }
+public:
+    static unsigned int getNb()  { return nb; }
+    static constexpr unsigned int getMax() { return MAX; }
+};
 
+namespace MaxCartes {
+    constexpr unsigned int objectif  = 16;
+    constexpr unsigned int depart    = 6;
+    constexpr unsigned int ressource = 40;
+    constexpr unsigned int dorure    = 40;
+}
 
 class Carte {// Classe abstraite représentant une carte
   private: 
@@ -200,7 +221,7 @@ inline const DefinitionSchema* obtenirDefinitionSchema(CodeSchema schema) {
 
 class CarteFactory;
 
-class CarteObjectif : public Carte {// Classe représentant une carte objectif
+class CarteObjectif : public Carte, public InstancesLimitees<CarteObjectif, MaxCartes::objectif> {// Classe représentant une carte objectif
   private : 
     unsigned int score; // score de la carte objectif
     Condition TypeCondition;// condition de la carte objectif
@@ -401,7 +422,7 @@ class CarteCoins : public Carte {// Classe abstraite représentant une carte ave
       };
   
 
-class CarteRessource : public CarteCoins {// Classe représentant une carte ressource
+class CarteRessource : public CarteCoins, public InstancesLimitees<CarteRessource, MaxCartes::ressource>  {// Classe représentant une carte ressource
 private : 
   unsigned int score; // toutes les cartes ressource n'ont pas forcément de score, mais si il est à 0, lorsque la carte est placée le score du joueur ne changera pas
   CarteRessource(unsigned int i, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, Couleur co, unsigned int s, bool c=true, TypeCarte t=TypeCarte::ressource) : CarteCoins(i, t, cr, cv, co,c), score(s) {}
@@ -418,7 +439,7 @@ protected :
 };
 
 
-class CarteDorure : public CarteCoins {// Classe représentant une carte dorure
+class CarteDorure : public CarteCoins, public InstancesLimitees<CarteDorure, MaxCartes::dorure> {// Classe représentant une carte dorure
 private : 
   unsigned int score;
   std::unordered_map<Ressource, int> conditionPlacement;// condition de placement de la carte dorure (ex : 2 insectes et 1 plante)
@@ -448,7 +469,7 @@ protected :
 };
 
 
-class CarteDepart : public CarteCoins {// Classe représentant une carte départ
+class CarteDepart : public CarteCoins, public InstancesLimitees<CarteDepart, MaxCartes::depart> {// Classe représentant une carte départ
   private : 
     std::array<Symbole, 3> symbolesCentrauxVerso;// symboles centraux du verso de la carte départ (ils ne dépendent pas de la couleur de la carte)
     CarteDepart(unsigned int i, const std::array<Coin,4>& cr, const std::array<Coin,4>& cv, const std::array<Symbole, 3>& scv, bool c=true, TypeCarte t=TypeCarte::depart, Couleur co=Couleur::gris) :  CarteCoins(i, t, cr, cv, co, c), symbolesCentrauxVerso(scv) {
