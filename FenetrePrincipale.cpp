@@ -4,6 +4,7 @@
 #include "PiocheWidget.h"
 #include "PisteScoreGraphique.h"
 #include "PlateauGraphique.h"
+#include "RessourcesTyborWidget.h"
 #include "cartesgraphiques.h"
 #include "cartes.h"
 
@@ -265,6 +266,8 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
 
     piocheWidget = new PiocheWidget(pageJeu);
     layoutJeu->addWidget(piocheWidget);
+    ressourcesTyborWidget = new RessourcesTyborWidget(pageJeu);
+    layoutJeu->addWidget(ressourcesTyborWidget);
 
     pileEcrans->addWidget(pageJeu);
     setCentralWidget(pileEcrans);
@@ -653,6 +656,10 @@ void FenetrePrincipale::rafraichirInterface() {
     }
     if (controleur.estModeSolo() && controleur.getTybor() != nullptr) {
         infos << QString("Tybor: %1 pts").arg(controleur.getTybor()->getScore());
+        ressourcesTyborWidget->setVisible(true);
+        ressourcesTyborWidget->rafraichir(*controleur.getTybor());
+    } else {
+        ressourcesTyborWidget->setVisible(false);
     }
     lblInfosJoueurs->setText("Joueurs : " + infos.join(" | "));
 
@@ -668,7 +675,11 @@ void FenetrePrincipale::rafraichirInterface() {
     lblObjectifs->setText(QString::fromStdString(objOss.str()));
 
     plateau->rafraichir(courant.getPlateau());
-    pisteScoreGraphique->rafraichir(jeu->getPisteScore());
+    pisteScoreGraphique->rafraichir(
+        jeu->getPisteScore(),
+        *jeu,
+        controleur.estModeSolo() ? controleur.getTybor() : nullptr
+    );
 
     const Main& mainCourante = courant.getMain();
     for (int i = 0; i < static_cast<int>(btnsMain.size()); ++i) {

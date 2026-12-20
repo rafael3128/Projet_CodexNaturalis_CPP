@@ -100,6 +100,10 @@ public:
     void ajouterPoints(Jeu& jeu, unsigned int points);
 
     unsigned int getScore() const { return score; }
+    unsigned int getNombreRessource(Ressource ressource) const {
+        const auto it = ressources.find(ressource);
+        return (it == ressources.end()) ? 0u : it->second;
+    }
     Pion& getPion() { return pion; }
     const Pion& getPion() const { return pion; }
 

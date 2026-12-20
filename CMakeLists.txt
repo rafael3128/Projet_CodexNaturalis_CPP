@@ -39,6 +39,8 @@ add_executable(LO21-CodexNaturalis-Qt
     PiocheWidget.h
     PisteScoreGraphique.cpp
     PisteScoreGraphique.h
+    RessourcesTyborWidget.cpp
+    RessourcesTyborWidget.h
     cartesgraphiques.h
     cartesgraphiques.cpp
     cartes/cartes.qrc

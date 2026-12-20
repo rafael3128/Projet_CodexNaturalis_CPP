@@ -19,6 +19,7 @@ class MenuDemarrageWidget;
 class PlateauGraphique;
 class PiocheWidget;
 class PisteScoreGraphique;
+class RessourcesTyborWidget;
 
 class FenetrePrincipale : public QMainWindow {
     Q_OBJECT
@@ -94,6 +95,7 @@ private:
     QLabel* lblObjectifs = nullptr;
     PlateauGraphique* plateau = nullptr;
     PisteScoreGraphique* pisteScoreGraphique = nullptr;
+    RessourcesTyborWidget* ressourcesTyborWidget = nullptr;
     PiocheWidget* piocheWidget = nullptr;
 
     std::vector<QPushButton*> btnsMain;
