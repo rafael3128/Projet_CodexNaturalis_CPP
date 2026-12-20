@@ -11,16 +11,45 @@
 #include <QCheckBox>
 #include <QComboBox>
 #include <QHBoxLayout>
+#include <QIcon>
 #include <QLabel>
+#include <QLineEdit>
 #include <QMessageBox>
+#include <QPixmap>
 #include <QPushButton>
+#include <QSize>
 #include <QSpinBox>
 #include <QStackedWidget>
 #include <QTabWidget>
 #include <QVBoxLayout>
 #include <QWidget>
+#include <algorithm>
 #include <array>
 #include <sstream>
+
+namespace {
+    QString nomCouleurPionQt(CouleurPion c) {
+        switch (c) {
+            case CouleurPion::Rouge:  return "Rouge";
+            case CouleurPion::Bleu:   return "Bleu";
+            case CouleurPion::Vert:   return "Vert";
+            case CouleurPion::Violet: return "Violet";
+        }
+        return "Inconnu";
+    }
+
+    QPixmap chargerImageObjectif(const CarteObjectif* obj, int largeur, int hauteur) {
+        if (obj == nullptr) {
+            return {};
+        }
+        const QString chemin = QString(":/cartes/recto/%1_recto.png").arg(obj->getId());
+        QPixmap pix(chemin);
+        if (pix.isNull()) {
+            return {};
+        }
+        return pix.scaled(largeur, hauteur, Qt::KeepAspectRatio, Qt::SmoothTransformation);
+    }
+}
 
 FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     : QMainWindow(parent) {
@@ -33,8 +62,8 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     menuAccueil = new MenuDemarrageWidget(pileEcrans);
     pileEcrans->addWidget(menuAccueil);
 
-    // Index 1 : Configuration de partie
-    auto* pageConfig = new QWidget(pileEcrans);
+    // Index 1 : Configuration de partie (mode et nombre de joueurs)
+    pageConfig = new QWidget(pileEcrans);
     auto* layoutConfig = new QVBoxLayout(pageConfig);
     layoutConfig->setAlignment(Qt::AlignCenter);
 
@@ -53,8 +82,9 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     spnNbJoueurs = new QSpinBox(pageConfig);
     spnNbJoueurs->setRange(2, 4);
     spnNbJoueurs->setValue(2);
+    spnNbJoueurs->setEnabled(false);
 
-    auto* btnValiderConfig = new QPushButton("Commencer la partie", pageConfig);
+    auto* btnValiderConfig = new QPushButton("Suivant", pageConfig);
     auto* btnAnnulerConfig = new QPushButton("Retour", pageConfig);
 
     layoutConfig->addWidget(lblConfigTitre);
@@ -72,8 +102,105 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
         spnNbJoueurs->setEnabled(!solo);
     });
 
-    // Index 2 : Vue de jeu
-    auto* pageJeu = new QWidget(pileEcrans);
+    // Index 2 : Saisie des informations de chaque joueur (nom + couleur restante)
+    pageSaisieJoueur = new QWidget(pileEcrans);
+    auto* layoutSaisie = new QVBoxLayout(pageSaisieJoueur);
+    layoutSaisie->setAlignment(Qt::AlignCenter);
+    layoutSaisie->setSpacing(10);
+
+    constexpr int largeurChamp = 240;
+
+    lblTitreSaisieJoueur = new QLabel("Joueur 1", pageSaisieJoueur);
+    lblTitreSaisieJoueur->setStyleSheet("font-size: 22px; font-weight: bold;");
+    lblTitreSaisieJoueur->setAlignment(Qt::AlignCenter);
+
+    auto* lblNom = new QLabel("Nom du joueur :", pageSaisieJoueur);
+    lblNom->setFixedWidth(largeurChamp);
+
+    editNomJoueur = new QLineEdit(pageSaisieJoueur);
+    editNomJoueur->setFixedSize(largeurChamp, 32);
+
+    auto* lblCouleur = new QLabel("Couleur du pion (couleurs restantes) :", pageSaisieJoueur);
+    lblCouleur->setFixedWidth(largeurChamp);
+
+    cmbCouleurJoueur = new QComboBox(pageSaisieJoueur);
+    cmbCouleurJoueur->setFixedSize(largeurChamp, 32);
+
+    btnValiderJoueur = new QPushButton("Joueur suivant", pageSaisieJoueur);
+    btnValiderJoueur->setFixedSize(largeurChamp, 38);
+
+    auto* btnRetourSaisie = new QPushButton("Retour", pageSaisieJoueur);
+    btnRetourSaisie->setFixedSize(largeurChamp, 38);
+
+    layoutSaisie->addWidget(lblTitreSaisieJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(lblNom, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(editNomJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(lblCouleur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(cmbCouleurJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(btnValiderJoueur, 0, Qt::AlignHCenter);
+    layoutSaisie->addWidget(btnRetourSaisie, 0, Qt::AlignHCenter);
+    pileEcrans->addWidget(pageSaisieJoueur);
+
+    // Index 3 : Choix de l'objectif secret (tour par tour)
+    pageChoixObjectif = new QWidget(pileEcrans);
+    auto* layoutObj = new QVBoxLayout(pageChoixObjectif);
+    layoutObj->setAlignment(Qt::AlignCenter);
+    layoutObj->setSpacing(16);
+
+    lblTitreChoixObjectif = new QLabel("Choix de l'objectif secret", pageChoixObjectif);
+    lblTitreChoixObjectif->setStyleSheet("font-size: 22px; font-weight: bold;");
+    lblTitreChoixObjectif->setAlignment(Qt::AlignCenter);
+
+    auto* lblCommunsTitre = new QLabel("Objectifs communs de la partie :", pageChoixObjectif);
+    lblCommunsTitre->setStyleSheet("font-size: 16px; font-weight: bold;");
+    lblCommunsTitre->setAlignment(Qt::AlignCenter);
+
+    auto* layoutCommuns = new QHBoxLayout();
+    layoutCommuns->setAlignment(Qt::AlignCenter);
+    layoutCommuns->setSpacing(20);
+    for (int i = 0; i < 2; ++i) {
+        auto* lblImg = new QLabel(pageChoixObjectif);
+        lblImg->setFixedSize(220, 150);
+        lblImg->setAlignment(Qt::AlignCenter);
+        lblImg->setStyleSheet("border: 1px solid #888; border-radius: 8px; background: #1e1e1e;");
+        lblObjectifsCommunsImg[static_cast<std::size_t>(i)] = lblImg;
+        layoutCommuns->addWidget(lblImg);
+    }
+
+    auto* lblSecretTitre = new QLabel("Cliquez sur l'objectif secret que vous souhaitez garder :", pageChoixObjectif);
+    lblSecretTitre->setStyleSheet("font-size: 16px; font-weight: bold;");
+    lblSecretTitre->setAlignment(Qt::AlignCenter);
+
+    auto* layoutSecrets = new QHBoxLayout();
+    layoutSecrets->setAlignment(Qt::AlignCenter);
+    layoutSecrets->setSpacing(24);
+    for (int i = 0; i < 2; ++i) {
+        auto* btn = new QPushButton(pageChoixObjectif);
+        btn->setFixedSize(260, 185);
+        btn->setIconSize(QSize(240, 165));
+        btn->setCursor(Qt::PointingHandCursor);
+        btn->setStyleSheet(
+            "QPushButton { border: 2px solid #888; border-radius: 10px; background: #1e1e1e; padding: 6px; }"
+            "QPushButton:hover { border: 3px solid #f0c040; }"
+        );
+        btnsObjectifSecret[static_cast<std::size_t>(i)] = btn;
+        layoutSecrets->addWidget(btn);
+
+        connect(btn, &QPushButton::clicked, this, [this, i]() {
+            choisirObjectifSecret(i);
+        });
+    }
+
+    layoutObj->addWidget(lblTitreChoixObjectif);
+    layoutObj->addWidget(lblCommunsTitre);
+    layoutObj->addLayout(layoutCommuns);
+    layoutObj->addSpacing(12);
+    layoutObj->addWidget(lblSecretTitre);
+    layoutObj->addLayout(layoutSecrets);
+    pileEcrans->addWidget(pageChoixObjectif);
+
+    // Index 4 : Vue de jeu
+    pageJeu = new QWidget(pileEcrans);
     auto* layoutJeu = new QVBoxLayout(pageJeu);
 
     auto* barreHaut = new QHBoxLayout();
@@ -154,7 +281,13 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     connect(btnAnnulerConfig, &QPushButton::clicked,
             this, &FenetrePrincipale::afficherMenuAccueil);
     connect(btnValiderConfig, &QPushButton::clicked,
-            this, &FenetrePrincipale::lancerPartieDepuisConfig);
+            this, &FenetrePrincipale::commencerSaisieJoueurs);
+    connect(btnValiderJoueur, &QPushButton::clicked,
+            this, &FenetrePrincipale::validerJoueurCourant);
+    connect(editNomJoueur, &QLineEdit::returnPressed,
+            this, &FenetrePrincipale::validerJoueurCourant);
+    connect(btnRetourSaisie, &QPushButton::clicked,
+            this, &FenetrePrincipale::retourSaisieJoueur);
     connect(btnMenu, &QPushButton::clicked,
             this, &FenetrePrincipale::afficherMenuAccueil);
     connect(btnPoser, &QPushButton::clicked,
@@ -166,30 +299,104 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
 }
 
 void FenetrePrincipale::ouvrirConfigurationPartie() {
-    pileEcrans->setCurrentIndex(1);
+    pileEcrans->setCurrentWidget(pageConfig);
+}
+
+void FenetrePrincipale::commencerSaisieJoueurs() {
+    configSolo = chkSolo->isChecked();
+    configNiveau = static_cast<NiveauTybor>(cmbNiveauTybor->currentData().toInt());
+    configNbJoueurs = configSolo ? 1 : spnNbJoueurs->value();
+
+    specsEnCours.clear();
+    if (configSolo) {
+        // Violet est réservé à Tybor Kwelein en mode solo
+        couleursRestantes = { CouleurPion::Rouge, CouleurPion::Bleu, CouleurPion::Vert };
+    } else {
+        couleursRestantes = { CouleurPion::Rouge, CouleurPion::Bleu, CouleurPion::Vert, CouleurPion::Violet };
+    }
+
+    preparerEcranSaisieJoueur();
+    pileEcrans->setCurrentWidget(pageSaisieJoueur);
+}
+
+void FenetrePrincipale::preparerEcranSaisieJoueur() {
+    const int numJoueur = static_cast<int>(specsEnCours.size()) + 1;
+
+    if (configSolo) {
+        lblTitreSaisieJoueur->setText("Configuration du joueur (Mode Solo)");
+    } else {
+        lblTitreSaisieJoueur->setText(
+            QString("Joueur %1 / %2").arg(numJoueur).arg(configNbJoueurs)
+        );
+    }
+
+    editNomJoueur->clear();
+    editNomJoueur->setPlaceholderText(QString("Nom du joueur %1").arg(numJoueur));
+
+    cmbCouleurJoueur->clear();
+    for (CouleurPion couleur : couleursRestantes) {
+        cmbCouleurJoueur->addItem(nomCouleurPionQt(couleur), static_cast<int>(couleur));
+    }
+
+    btnValiderJoueur->setText(
+        (numJoueur == configNbJoueurs) ? "Commencer la partie" : "Joueur suivant"
+    );
+
+    editNomJoueur->setFocus();
+}
+
+void FenetrePrincipale::validerJoueurCourant() {
+    const std::string nom = editNomJoueur->text().trimmed().toStdString();
+    if (nom.empty()) {
+        QMessageBox::warning(this, "Nom invalide", "Veuillez entrer un nom de joueur.");
+        editNomJoueur->setFocus();
+        return;
+    }
+
+    if (cmbCouleurJoueur->count() == 0) {
+        QMessageBox::critical(this, "Erreur critique", "Aucune couleur de pion disponible.");
+        return;
+    }
+
+    const auto couleurChoisie = static_cast<CouleurPion>(cmbCouleurJoueur->currentData().toInt());
+    specsEnCours.push_back({ nom, couleurChoisie });
+
+    couleursRestantes.erase(
+        std::remove(couleursRestantes.begin(), couleursRestantes.end(), couleurChoisie),
+        couleursRestantes.end()
+    );
+
+    if (static_cast<int>(specsEnCours.size()) < configNbJoueurs) {
+        preparerEcranSaisieJoueur();
+    } else {
+        lancerPartieDepuisConfig();
+    }
+}
+
+void FenetrePrincipale::retourSaisieJoueur() {
+    if (specsEnCours.empty()) {
+        pileEcrans->setCurrentWidget(pageConfig);
+        return;
+    }
+
+    const auto dernier = specsEnCours.back();
+    specsEnCours.pop_back();
+    couleursRestantes.push_back(dernier.second);
+
+    preparerEcranSaisieJoueur();
+    editNomJoueur->setText(QString::fromStdString(dernier.first));
+    const int idxCouleur = cmbCouleurJoueur->findData(static_cast<int>(dernier.second));
+    if (idxCouleur >= 0) {
+        cmbCouleurJoueur->setCurrentIndex(idxCouleur);
+    }
 }
 
 void FenetrePrincipale::lancerPartieDepuisConfig() {
-    const bool solo = chkSolo->isChecked();
-    const auto niveau = static_cast<NiveauTybor>(cmbNiveauTybor->currentData().toInt());
-
-    std::vector<std::pair<std::string, CouleurPion>> specs;
-    const std::array<CouleurPion, 4> couleurs = {
-        CouleurPion::Rouge, CouleurPion::Bleu, CouleurPion::Vert, CouleurPion::Violet
-    };
-
-    const int nb = solo ? 1 : spnNbJoueurs->value();
-    for (int i = 0; i < nb; ++i) {
-        specs.push_back({
-            (solo ? "Joueur" : ("Joueur " + std::to_string(i + 1))),
-            couleurs[static_cast<std::size_t>(i)]
-        });
-    }
-
     try {
-        controleur.preparerPartieQt(solo, niveau, specs);
+        controleur.preparerPartieQt(configSolo, configNiveau, specsEnCours);
     } catch (const ExceptionRetry& e) {
         QMessageBox::warning(this, "Configuration invalide", QString::fromStdString(e.getMessage()));
+        retourSaisieJoueur();
         return;
     } catch (const ExceptionGrave& e) {
         QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
@@ -197,10 +404,114 @@ void FenetrePrincipale::lancerPartieDepuisConfig() {
     }
     phaseTour = PhaseTour::PoserCarte;
     indexCarteSelectionnee = 0;
-    menuAccueil->setPartieEnCoursDisponible(true);
+    indexJoueurChoixObjectif = 0;
+    objectifsSecretsProposes = { nullptr, nullptr };
 
-    rafraichirInterface();
-    afficherVueJeu();
+    preparerEcranChoixObjectif();
+}
+
+void FenetrePrincipale::preparerEcranChoixObjectif() {
+    Jeu* jeu = controleur.getJeu();
+    if (jeu == nullptr) {
+        afficherMenuAccueil();
+        return;
+    }
+
+    if (indexJoueurChoixObjectif >= jeu->getNbJoueurs()) {
+        menuAccueil->setPartieEnCoursDisponible(true);
+        afficherVueJeu();
+        return;
+    }
+
+    // Masquer les objectifs secrets du joueur précédent avant le passage de tour
+    for (QPushButton* btn : btnsObjectifSecret) {
+        btn->setIcon(QIcon());
+        btn->setText("");
+    }
+
+    const Joueur& joueur = jeu->getJoueur(indexJoueurChoixObjectif);
+
+    if (jeu->getNbJoueurs() > 1) {
+        QMessageBox::information(
+            this,
+            "Choix de l'objectif secret",
+            QString("C'est au tour de %1 de choisir son objectif secret.\n\n"
+                    "Les autres joueurs sont priés de ne pas regarder l'écran.")
+                .arg(QString::fromStdString(joueur.getNom()))
+        );
+    }
+
+    lblTitreChoixObjectif->setText(
+        QString("Choix de l'objectif secret — %1 (%2 / %3)")
+            .arg(QString::fromStdString(joueur.getNom()))
+            .arg(indexJoueurChoixObjectif + 1)
+            .arg(jeu->getNbJoueurs())
+    );
+
+    // Affichage des 2 objectifs communs
+    for (unsigned int k = 0; k < 2; ++k) {
+        QLabel* lbl = lblObjectifsCommunsImg[k];
+        const CarteObjectif* objCommun = (k < jeu->getNbObjectifsCommuns())
+            ? jeu->getObjectifCommun(k)
+            : nullptr;
+        QPixmap pix = chargerImageObjectif(objCommun, 210, 140);
+        if (!pix.isNull()) {
+            lbl->setPixmap(pix);
+        } else {
+            lbl->setText(objCommun ? QString("Objectif #%1").arg(objCommun->getId()) : "Aucun");
+        }
+    }
+
+    // Pioche de 2 objectifs secrets proposés au joueur courant
+    objectifsSecretsProposes = { nullptr, nullptr };
+    try {
+        for (std::size_t i = 0; i < 2; ++i) {
+            objectifsSecretsProposes[i] = jeu->piocherObjectif();
+            QPushButton* btn = btnsObjectifSecret[i];
+            QPixmap pix = chargerImageObjectif(objectifsSecretsProposes[i], 240, 165);
+            if (!pix.isNull()) {
+                btn->setIcon(QIcon(pix));
+                btn->setText("");
+            } else {
+                btn->setIcon(QIcon());
+                btn->setText(QString("Objectif #%1").arg(objectifsSecretsProposes[i]->getId()));
+            }
+            btn->setToolTip(QString("Choisir l'objectif secret #%1").arg(objectifsSecretsProposes[i]->getId()));
+        }
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        controleur.terminerPartieQt();
+        afficherMenuAccueil();
+        return;
+    }
+
+    pileEcrans->setCurrentWidget(pageChoixObjectif);
+}
+
+void FenetrePrincipale::choisirObjectifSecret(int choix) {
+    if (choix < 0 || choix > 1) {
+        return;
+    }
+    Jeu* jeu = controleur.getJeu();
+    if (jeu == nullptr || indexJoueurChoixObjectif >= jeu->getNbJoueurs()) {
+        return;
+    }
+
+    CarteObjectif* choisi = objectifsSecretsProposes[static_cast<std::size_t>(choix)];
+    if (choisi == nullptr) {
+        return;
+    }
+
+    try {
+        jeu->getJoueur(indexJoueurChoixObjectif).getMain().ajouter_carte_objectif_secret(choisi);
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        return;
+    }
+
+    objectifsSecretsProposes = { nullptr, nullptr };
+    ++indexJoueurChoixObjectif;
+    preparerEcranChoixObjectif();
 }
 
 void FenetrePrincipale::afficherMenuAccueil() {
@@ -214,7 +525,7 @@ void FenetrePrincipale::afficherVueJeu() {
         return;
     }
     rafraichirInterface();
-    pileEcrans->setCurrentIndex(2);
+    pileEcrans->setCurrentWidget(pageJeu);
 }
 
 void FenetrePrincipale::poserCarteSelectionnee() {
