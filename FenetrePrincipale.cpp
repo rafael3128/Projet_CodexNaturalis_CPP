@@ -265,6 +265,7 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
 
      auto* onglets = new QTabWidget(pageJeu);
     plateau = new PlateauGraphique(onglets);
+    plateau->setToolTip("Sélectionnez une carte dans votre main, puis cliquez sur sa case cible.");
     pisteScoreGraphique = new PisteScoreGraphique(onglets);
     onglets->addTab(plateau, "Plateau");
     onglets->addTab(pisteScoreGraphique, "Piste de score");
@@ -348,8 +349,14 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
             this, &FenetrePrincipale::retourSaisieJoueur);
     connect(btnMenu, &QPushButton::clicked,
             this, &FenetrePrincipale::afficherMenuAccueil);
-    connect(btnPoser, &QPushButton::clicked,
-            this, &FenetrePrincipale::poserCarteSelectionnee);
+    connect(btnPoser, &QPushButton::clicked, this, [this]() {
+        poserCarteSelectionnee();
+    });
+    connect(plateau, &PlateauGraphique::caseSelectionnee, this, [this](int x, int y) {
+        if (phaseTour == PhaseTour::PoserCarte) {
+            poserCarteSelectionnee(x, y);
+        }
+    });
     connect(piocheWidget, &PiocheWidget::cartePiochee,
             this, &FenetrePrincipale::onCartePiochee);
     connect(cmbPlateauJoueur, QOverload<int>::of(&QComboBox::currentIndexChanged),
@@ -594,18 +601,31 @@ void FenetrePrincipale::afficherVueJeu() {
 }
 
 void FenetrePrincipale::poserCarteSelectionnee() {
+    poserCarteSelectionnee(spnCoordX->value(), spnCoordY->value());
+}
+
+void FenetrePrincipale::poserCarteSelectionnee(int x, int y) {
     Jeu* jeu = controleur.getJeu();
     if (jeu == nullptr || phaseTour != PhaseTour::PoserCarte) {
         return;
     }
+
+    if (x < spnCoordX->minimum() || x > spnCoordX->maximum()) {
+        spnCoordX->setRange(std::min(spnCoordX->minimum(), x), std::max(spnCoordX->maximum(), x));
+    }
+    if (y < spnCoordY->minimum() || y > spnCoordY->maximum()) {
+        spnCoordY->setRange(std::min(spnCoordY->minimum(), y), std::max(spnCoordY->maximum(), y));
+    }
+    spnCoordX->setValue(x);
+    spnCoordY->setValue(y);
 
     const unsigned int idxJoueur = jeu->getIndexJoueurCourant();
     try {
         controleur.actionPoserCarte(
             idxJoueur,
             indexCarteSelectionnee,
-            spnCoordX->value(),
-            spnCoordY->value(),
+            x,
+            y,
             chkRecto->isChecked()
         );
     } catch (const ExceptionRetry& e) {
@@ -733,8 +753,10 @@ void FenetrePrincipale::rafraichirInterface() {
         if (c != nullptr) ++nbCartesPlateau;
     }
     const QString aideDepart = (phaseTour == PhaseTour::PoserCarte && nbCartesPlateau == 1)
-        ? " — Cliquez sur la carte de départ pour la retourner"
-        : "";
+        ? " — Cliquez sur la carte de départ pour la retourner, puis cliquez sur la case cible"
+        : (phaseTour == PhaseTour::PoserCarte
+            ? " — Sélectionnez une carte, puis cliquez sur le plateau pour la poser"
+            : "");
 
     const QString suffixeConsultation = vueAdverse
         ? QString(" — [Consultation : %1]").arg(QString::fromStdString(joueurAffiche.getNom()))

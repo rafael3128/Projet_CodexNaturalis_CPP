@@ -61,6 +61,7 @@ private:
     void rafraichirInterface();
     void executerTourTyborEtSuivant();
     void afficherFinDePartie();
+    void poserCarteSelectionnee(int x, int y);
 
     Controleur controleur;
     PhaseTour phaseTour = PhaseTour::PoserCarte;

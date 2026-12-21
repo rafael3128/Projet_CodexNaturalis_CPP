@@ -3,6 +3,7 @@
 #include "cartesgraphiques.h"
 
 #include <QBrush>
+#include <QApplication>
 #include <QColor>
 #include <QFont>
 #include <QGraphicsItem>
@@ -12,6 +13,7 @@
 #include <QMouseEvent>
 #include <QPen>
 #include <algorithm>
+#include <cmath>
 
 PlateauGraphique::PlateauGraphique(QWidget* parent)
     : QGraphicsView(parent), scene(new QGraphicsScene(this)) {
@@ -30,7 +32,7 @@ void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
     const QBrush fondAutre(QColor("#e1dccf"));
 
     QFont policeCoord;
-    policeCoord.setPointSize(11);
+    policeCoord.setPointSize(8);
     policeCoord.setBold(true);
 
     for (int y = minY; y <= maxY; ++y) {
@@ -41,8 +43,8 @@ void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
             auto* rect = scene->addRect(
                 pos.x(),
                 pos.y(),
-                largeurCarte,
-                hauteurCarte,
+                pasX,
+                pasY,
                 caseJouable ? penJouable : penAutre,
                 caseJouable ? fondJouable : fondAutre
             );
@@ -54,29 +56,32 @@ void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
 
             const QRectF bounds = etiquette->boundingRect();
             etiquette->setPos(
-                pos.x() + (largeurCarte - bounds.width()) / 2.0,
-                pos.y() + (hauteurCarte - bounds.height()) / 2.0
+                pos.x() + (pasX - bounds.width()) / 2.0,
+                pos.y() + (pasY - bounds.height()) / 2.0
             );
         }
     }
 }
 
 QPointF PlateauGraphique::positionCase(int x, int y) const {
-    const qreal origineX = 360.0;
-    const qreal origineY = 240.0;
-
-    return QPointF(origineX + x * largeurCarte,
-                   origineY - y * hauteurCarte);
+    return QPointF(origineX + x * pasX,
+                   origineY - y * pasY);
 }
 
-void PlateauGraphique::placerCarte(QGraphicsItem* carte, int x, int y) {
+QPoint PlateauGraphique::coordonneesCase(const QPointF& positionScene) const {
+    const int colonne = static_cast<int>(std::floor((positionScene.x() - origineX) / pasX));
+    const int rangee = static_cast<int>(std::floor((positionScene.y() - origineY) / pasY));
+    return QPoint(colonne, -rangee);
+}
+
+void PlateauGraphique::placerCarte(QGraphicsItem* carte, int x, int y, qreal ordreAffichage) {
     if (carte == nullptr) {
         return;
     }
 
     scene->addItem(carte);
     carte->setPos(positionCase(x, y));
-    carte->setZValue(1);
+    carte->setZValue(ordreAffichage);
 }
 
 void PlateauGraphique::rafraichir(Plateau& plateau) {
@@ -89,6 +94,7 @@ void PlateauGraphique::rafraichir(Plateau& plateau) {
     int maxY = 2;
     std::size_t nbCartes = 0;
 
+    qreal ordreAffichage = 1.0;
     for (CarteCoins* carte : plateau) {
         if (carte == nullptr) {
             continue;
@@ -112,24 +118,67 @@ void PlateauGraphique::rafraichir(Plateau& plateau) {
             carteGraphique->setRetournable(true);
         }
         cartesAffichees.push_back(carteGraphique);
-        placerCarte(carteGraphique, carte->getPosx(), carte->getPosy());
+        placerCarte(carteGraphique, carte->getPosx(), carte->getPosy(), ordreAffichage++);
     }
 
     scene->setSceneRect(scene->itemsBoundingRect().adjusted(-20, -20, 20, 20));
 }
 
 void PlateauGraphique::mousePressEvent(QMouseEvent* event) {
-    if (event != nullptr && event->button() == Qt::LeftButton) {
+    if (event == nullptr) {
+        return;
+    }
+
+    if (event->button() == Qt::LeftButton) {
+        positionAppuiGauche = event->position().toPoint();
+        appuiGaucheActif = true;
+        appuiAretourneCarte = false;
+
         QGraphicsItem* item = itemAt(event->position().toPoint());
         if (auto* carteGraphique = dynamic_cast<CarteCoinsGraphique*>(item)) {
             if (carteGraphique->estRetournable()) {
                 carteGraphique->retourner();
+                appuiAretourneCarte = true;
                 event->accept();
                 return;
             }
         }
     }
     QGraphicsView::mousePressEvent(event);
+}
+
+void PlateauGraphique::mouseReleaseEvent(QMouseEvent* event) {
+    if (event == nullptr) {
+        return;
+    }
+
+    const bool appuiGauche = event->button() == Qt::LeftButton && appuiGaucheActif;
+    const bool aRetourneCarte = appuiAretourneCarte;
+    const QPoint positionRelachee = event->position().toPoint();
+    const bool estClic = appuiGauche
+        && !aRetourneCarte
+        && (positionRelachee - positionAppuiGauche).manhattanLength()
+            <= QApplication::startDragDistance();
+
+    if (aRetourneCarte) {
+        appuiGaucheActif = false;
+        appuiAretourneCarte = false;
+        event->accept();
+        return;
+    }
+
+    QGraphicsView::mouseReleaseEvent(event);
+
+    appuiGaucheActif = false;
+    appuiAretourneCarte = false;
+
+    if (estClic) {
+        const QPointF positionScene = mapToScene(positionRelachee);
+        if (scene->sceneRect().contains(positionScene)) {
+            const QPoint caseCliquee = coordonneesCase(positionScene);
+            emit caseSelectionnee(caseCliquee.x(), caseCliquee.y());
+        }
+    }
 }
 
 QGraphicsScene* PlateauGraphique::getScene() const {
