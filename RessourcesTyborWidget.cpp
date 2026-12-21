@@ -128,7 +128,11 @@ RessourcesTyborWidget::RessourcesTyborWidget(QWidget* parent)
     layout->setContentsMargins(0, 0, 0, 0);
 
     auto* titre = new QLabel("Ressources de Tybor :", this);
-    titre->setStyleSheet("font-weight: bold;");
+    titre->setStyleSheet(
+        "color: #20252b;"
+        "font-size: 14px;"
+        "font-weight: bold;"
+    );
     layout->addWidget(titre);
 
     for (std::size_t i = 0; i < ressources.size(); ++i) {
@@ -145,9 +149,19 @@ RessourcesTyborWidget::RessourcesTyborWidget(QWidget* parent)
 
         auto* textes = new QVBoxLayout();
         textes->setSpacing(0);
-        textes->addWidget(new QLabel(noms[i], cadre));
+        auto* nom = new QLabel(noms[i], cadre);
+        nom->setStyleSheet(
+            "color: #20252b;"
+            "font-size: 12px;"
+            "font-weight: bold;"
+        );
+        textes->addWidget(nom);
         quantites[i] = new QLabel("× 0", cadre);
-        quantites[i]->setStyleSheet("font-weight: bold;");
+        quantites[i]->setStyleSheet(
+            "color: #111827;"
+            "font-size: 13px;"
+            "font-weight: bold;"
+        );
         textes->addWidget(quantites[i]);
         contenu->addLayout(textes);
         layout->addWidget(cadre);
