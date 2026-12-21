@@ -5,11 +5,9 @@
 #include <QBrush>
 #include <QApplication>
 #include <QColor>
-#include <QFont>
 #include <QGraphicsItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
-#include <QGraphicsSimpleTextItem>
 #include <QMouseEvent>
 #include <QPen>
 #include <algorithm>
@@ -31,10 +29,6 @@ void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
     const QBrush fondJouable(QColor("#f4f1e8"));
     const QBrush fondAutre(QColor("#e1dccf"));
 
-    QFont policeCoord;
-    policeCoord.setPointSize(8);
-    policeCoord.setBold(true);
-
     for (int y = minY; y <= maxY; ++y) {
         for (int x = minX; x <= maxX; ++x) {
             const bool caseJouable = ((x + y) % 2 == 0);
@@ -49,16 +43,6 @@ void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
                 caseJouable ? fondJouable : fondAutre
             );
             rect->setZValue(0);
-
-            auto* etiquette = scene->addSimpleText(QString("(%1, %2)").arg(x).arg(y), policeCoord);
-            etiquette->setBrush(QBrush(caseJouable ? QColor("#555555") : QColor("#9e998e")));
-            etiquette->setZValue(0.5);
-
-            const QRectF bounds = etiquette->boundingRect();
-            etiquette->setPos(
-                pos.x() + (pasX - bounds.width()) / 2.0,
-                pos.y() + (pasY - bounds.height()) / 2.0
-            );
         }
     }
 }

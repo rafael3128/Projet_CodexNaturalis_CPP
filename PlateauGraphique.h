@@ -30,12 +30,14 @@ protected:
     void mouseReleaseEvent(QMouseEvent* event) override;
 
 private:
-    static constexpr int largeurCarte = 170;
-    static constexpr int hauteurCarte = 120;
+    static constexpr qreal largeurCarte = 170.0;
+    static constexpr qreal hauteurCarte = 113.0;
     static constexpr qreal origineX = 360.0;
     static constexpr qreal origineY = 240.0;
-    static constexpr qreal pasX = largeurCarte / 2.0;
-    static constexpr qreal pasY = hauteurCarte / 2.0;
+    static constexpr qreal recouvrementLargeur = largeurCarte * 0.25;
+    static constexpr qreal recouvrementHauteur = hauteurCarte * 0.44;
+    static constexpr qreal pasX = largeurCarte - recouvrementLargeur;
+    static constexpr qreal pasY = hauteurCarte - recouvrementHauteur;
 
     QGraphicsScene* scene;
     std::vector<CarteCoinsGraphique*> cartesAffichees;
