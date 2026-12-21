@@ -353,7 +353,10 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
         poserCarteSelectionnee();
     });
     connect(plateau, &PlateauGraphique::caseSelectionnee, this, [this](int x, int y) {
-        if (phaseTour == PhaseTour::PoserCarte) {
+        const Jeu* jeu = controleur.getJeu();
+        if (phaseTour == PhaseTour::PoserCarte
+            && jeu != nullptr
+            && indexPlateauAffiche == jeu->getIndexJoueurCourant()) {
             poserCarteSelectionnee(x, y);
         }
     });
@@ -606,7 +609,7 @@ void FenetrePrincipale::poserCarteSelectionnee() {
 
 void FenetrePrincipale::poserCarteSelectionnee(int x, int y) {
     Jeu* jeu = controleur.getJeu();
-    if (jeu == nullptr || phaseTour != PhaseTour::PoserCarte) {
+    if (jeu == nullptr || phaseTour != PhaseTour::PoserCarte || indexCarteSelectionnee < 0) {
         return;
     }
 
