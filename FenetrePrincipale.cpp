@@ -67,7 +67,7 @@ namespace {
 FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     : QMainWindow(parent) {
     setWindowTitle("Codex Naturalis");
-    resize(1220, 820);
+    resize(1440, 920);
 
     pileEcrans = new QStackedWidget(this);
 
@@ -215,6 +215,8 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     // Index 4 : Vue de jeu
     pageJeu = new QWidget(pileEcrans);
     auto* layoutJeu = new QVBoxLayout(pageJeu);
+    layoutJeu->setContentsMargins(10, 8, 10, 8);
+    layoutJeu->setSpacing(6);
 
     auto* barreHaut = new QHBoxLayout();
     lblTour = new QLabel("En attente", pageJeu);
@@ -245,7 +247,7 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
         zoneObjectifs->addWidget(lblImg);
     }
 
-    zoneObjectifs->addSpacing(20);
+    zoneObjectifs->addSpacing(16);
 
     auto* lblSecretJeuTitre = new QLabel("Objectif secret :", pageJeu);
     lblSecretJeuTitre->setStyleSheet("font-weight: bold;");
@@ -258,34 +260,37 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     zoneObjectifs->addWidget(lblObjectifSecretJeu);
 
     zoneObjectifs->addStretch();
+    zoneObjectifs->addWidget(new QLabel("Plateau affiché :", pageJeu));
+    cmbPlateauJoueur = new QComboBox(pageJeu);
+    cmbPlateauJoueur->setMinimumWidth(190);
+    btnMonPlateau = new QPushButton("Revenir à mon plateau", pageJeu);
+    zoneObjectifs->addWidget(cmbPlateauJoueur);
+    zoneObjectifs->addWidget(btnMonPlateau);
     layoutJeu->addLayout(zoneObjectifs);
 
-    auto* barrePlateau = new QHBoxLayout();
-    barrePlateau->addWidget(new QLabel("Plateau affiché :", pageJeu));
-    cmbPlateauJoueur = new QComboBox(pageJeu);
-    cmbPlateauJoueur->setMinimumWidth(220);
-    btnMonPlateau = new QPushButton("Revenir à mon plateau", pageJeu);
-    barrePlateau->addWidget(cmbPlateauJoueur);
-    barrePlateau->addWidget(btnMonPlateau);
-    barrePlateau->addStretch();
-    layoutJeu->addLayout(barrePlateau);
+    // Zone centrale : grand plateau / piste à gauche, pioches à droite
+    auto* zoneCentre = new QHBoxLayout();
+    zoneCentre->setSpacing(10);
 
-     auto* onglets = new QTabWidget(pageJeu);
+    auto* onglets = new QTabWidget(pageJeu);
     plateau = new PlateauGraphique(onglets);
-    plateau->setToolTip("Sélectionnez une carte dans votre main, puis cliquez sur sa case cible.");
+    plateau->setToolTip("Sélectionnez une carte dans votre main, puis cliquez sur un emplacement vert.");
     pisteScoreGraphique = new PisteScoreGraphique(onglets);
     onglets->addTab(plateau, "Plateau");
     onglets->addTab(pisteScoreGraphique, "Piste de score");
-    layoutJeu->addWidget(onglets, 1);
+    zoneCentre->addWidget(onglets, 1);
 
+    piocheWidget = new PiocheWidget(pageJeu);
+    zoneCentre->addWidget(piocheWidget, 0);
+    layoutJeu->addLayout(zoneCentre, 1);
 
-    // Main du joueur + placement
+    // Zone basse : 3 grandes cartes de la main + Face Recto (+ ressources de Tybor en mode solo)
     auto* zoneMain = new QHBoxLayout();
-    zoneMain->setSpacing(8);
+    zoneMain->setSpacing(10);
     for (int i = 0; i < 3; ++i) {
         auto* btn = new QPushButton(pageJeu);
-        btn->setIconSize(QSize(85, 60));
-        btn->setFixedSize(98, 70);
+        btn->setIconSize(QSize(140, 94));
+        btn->setFixedSize(152, 104);
         btn->setCheckable(true);
         btn->installEventFilter(this);
         btnsMain.push_back(btn);
@@ -300,15 +305,13 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     chkRecto->setChecked(true);
     connect(chkRecto, &QCheckBox::toggled, this, &FenetrePrincipale::rafraichirInterface);
 
-    zoneMain->addSpacing(16);
+    zoneMain->addSpacing(12);
     zoneMain->addWidget(chkRecto);
+    zoneMain->addSpacing(16);
+    ressourcesTyborWidget = new RessourcesTyborWidget(pageJeu);
+    zoneMain->addWidget(ressourcesTyborWidget);
     zoneMain->addStretch();
     layoutJeu->addLayout(zoneMain);
-
-    piocheWidget = new PiocheWidget(pageJeu);
-    layoutJeu->addWidget(piocheWidget);
-    ressourcesTyborWidget = new RessourcesTyborWidget(pageJeu);
-    layoutJeu->addWidget(ressourcesTyborWidget);
 
     pileEcrans->addWidget(pageJeu);
     setCentralWidget(pileEcrans);
@@ -517,6 +520,7 @@ void FenetrePrincipale::retourSaisieJoueur() {
 }
 
 void FenetrePrincipale::lancerPartieDepuisConfig() {
+    plateau->reinitialiser();
     try {
         controleur.preparerPartieQt(configSolo, configNiveau, specsEnCours);
     } catch (const ExceptionRetry& e) {
@@ -608,6 +612,7 @@ void FenetrePrincipale::preparerEcranChoixObjectif() {
         }
     } catch (const ExceptionGrave& e) {
         QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        plateau->reinitialiser();
         controleur.terminerPartieQt();
         afficherMenuAccueil();
         return;
@@ -777,7 +782,8 @@ void FenetrePrincipale::afficherFinDePartie() {
 
     QMessageBox::information(this, "Fin de partie", QString::fromStdString(oss.str()));
 
-     controleur.terminerPartieQt();
+    plateau->reinitialiser();
+    controleur.terminerPartieQt();
     phaseTour = PhaseTour::PoserCarte;
     suivreJoueurCourant = true;
     indexPlateauAffiche = 0;
@@ -901,7 +907,10 @@ void FenetrePrincipale::rafraichirInterface() {
         lblObjectifSecretJeu->setToolTip("");
     }
 
-    plateau->rafraichir(joueurAffiche.getPlateau());
+    plateau->rafraichir(
+        joueurAffiche.getPlateau(),
+        !vueAdverse && phaseTour == PhaseTour::PoserCarte
+    );
     pisteScoreGraphique->rafraichir(
         jeu->getPisteScore(),
         *jeu,

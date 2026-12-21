@@ -76,6 +76,9 @@ public:
     CarteRessource* getRessourceVisible(unsigned int idx) const;
     CarteDorure* getDorureVisible(unsigned int idx) const;
 
+    const CarteRessource* getSommetPiocheRessource() const;
+    const CarteDorure* getSommetPiocheDorure() const;
+
     unsigned int getNbCartesRessource() const;
     unsigned int getNbCartesDorure() const;
 

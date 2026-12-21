@@ -2,6 +2,20 @@
 #include <algorithm>
 #include <ostream>
 
+namespace {
+    struct VerificationDiagonal {
+        int dx, dy;
+        int indexCoinVoisin;
+    };
+
+    constexpr VerificationDiagonal verifsDiagonales[4] = {
+        {-1,  1, 3},
+        { 1,  1, 2},
+        {-1, -1, 1},
+        { 1, -1, 0}
+    };
+}
+
 void Plateau::afficher(std::ostream& sortie) const {
     if (!sortie) {
         throw ExceptionGrave("Le flux de sortie du plateau est invalide");
@@ -95,6 +109,30 @@ CarteCoins* Plateau::retrouverCarte(int x, int y) const {
         }
     }
     return nullptr;
+}
+
+bool Plateau::peutPoserA(int x, int y) const {
+    if (retrouverCarte(x, y) != nullptr) {
+        return false;
+    }
+
+    if (cartesActives.empty()) {
+        return true;
+    }
+
+    bool auMoinsUnCoinValide = false;
+    for (const auto& v : verifsDiagonales) {
+        const CarteCoins* voisin = retrouverCarte(x + v.dx, y + v.dy);
+        if (voisin != nullptr) {
+            const auto& coinsVoisin = voisin->getRecto() ? voisin->getCoinsRecto() : voisin->getCoinsVerso();
+            if (coinsVoisin[v.indexCoinVoisin].getEtat() == Etat::visible) {
+                auMoinsUnCoinValide = true;
+            } else {
+                return false;
+            }
+        }
+    }
+    return auMoinsUnCoinValide;
 }
 
 // Compter le nombre de symboles d'une ressource spécifique sur tout le plateau
@@ -204,21 +242,9 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
     std::vector<Coin*> coinsACouvrir;
 
     if (begin() != end()) {
-        struct VerificationDiagonal {
-            int dx, dy;
-            int indexCoinVoisin;
-        };
-
-        VerificationDiagonal verifs[4] = {
-            {-1,  1, 3}, 
-            { 1,  1, 2}, 
-            {-1, -1, 1}, 
-            { 1, -1, 0}  
-        };
-
         bool auMoinsUnCoinValideTrouve = false;
 
-        for (const auto& v : verifs) {
+        for (const auto& v : verifsDiagonales) {
             int nx = x + v.dx;
             int ny = y + v.dy;
 

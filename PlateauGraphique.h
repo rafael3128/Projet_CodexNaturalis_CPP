@@ -2,11 +2,15 @@
 
 #include <QGraphicsView>
 #include <QPoint>
+#include <utility>
 #include <vector>
 
+class QEvent;
 class QGraphicsItem;
+class QGraphicsRectItem;
 class QGraphicsScene;
 class QDragEnterEvent;
+class QDragLeaveEvent;
 class QDragMoveEvent;
 class QMouseEvent;
 class QDropEvent;
@@ -21,7 +25,8 @@ public:
 
     explicit PlateauGraphique(QWidget* parent = nullptr);
 
-    void rafraichir(Plateau& plateau);
+    void rafraichir(Plateau& plateau, bool interactionActive = true);
+    void reinitialiser();
     void placerCarte(QGraphicsItem* carte, int x, int y, qreal ordreAffichage = 1.0);
     QPointF positionCase(int x, int y) const;
 
@@ -34,9 +39,12 @@ signals:
 protected:
     void dragEnterEvent(QDragEnterEvent* event) override;
     void dragMoveEvent(QDragMoveEvent* event) override;
+    void dragLeaveEvent(QDragLeaveEvent* event) override;
     void dropEvent(QDropEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
+    void mouseMoveEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
+    void leaveEvent(QEvent* event) override;
 
 private:
     static constexpr qreal largeurCarte = 170.0;
@@ -49,11 +57,18 @@ private:
     static constexpr qreal pasY = hauteurCarte - recouvrementHauteur;
 
     QGraphicsScene* scene;
+    Plateau* plateauCourant = nullptr;
+    bool autoriserInteractions = true;
     std::vector<CarteCoinsGraphique*> cartesAffichees;
+    std::vector<std::pair<QPoint, QGraphicsRectItem*>> emplacementsValides;
+    QGraphicsRectItem* emplacementSurvole = nullptr;
     QPoint positionAppuiGauche;
     bool appuiGaucheActif = false;
     bool appuiAretourneCarte = false;
 
     void dessinerGrille(int minX, int maxX, int minY, int maxY);
-    QPoint coordonneesCase(const QPointF& positionScene) const;
+    void dessinerEmplacementsValides();
+    bool trouverEmplacementValide(const QPointF& positionScene, QPoint& resultat, QGraphicsRectItem** itemTrouve = nullptr) const;
+    void mettreAJourSurvolEmplacement(const QPointF& positionScene, bool ignorerCartesPlacees);
+    void reinitialiserSurvolEmplacement();
 };

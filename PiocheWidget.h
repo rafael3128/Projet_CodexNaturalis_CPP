@@ -21,7 +21,9 @@ signals:
 private:
     std::array<QPushButton*, 2> btnsRessourceVisible;
     QPushButton* btnPiocheRessource;
+    QLabel* lblNbPiocheRessource;
     std::array<QPushButton*, 2> btnsDorureVisible;
     QPushButton* btnPiocheDorure;
+    QLabel* lblNbPiocheDorure;
     QLabel* lblEtat;
 };
