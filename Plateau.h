@@ -46,6 +46,7 @@ public:
     // ----------------------
 
     CarteCoins* retrouverCarte(int x, int y) const;
+    bool peutPoserA(int x, int y) const;
     bool verifierCondition(CarteDorure* carteDorure) const;
     
     // Modification du type de retour : int au lieu de bool

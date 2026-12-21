@@ -171,6 +171,14 @@ CarteDorure* Jeu::getDorureVisible(unsigned int idx) const {
     return doruresVisibles[idx];
 }
 
+const CarteRessource* Jeu::getSommetPiocheRessource() const {
+    return piocheRessource.voirSommet();
+}
+
+const CarteDorure* Jeu::getSommetPiocheDorure() const {
+    return piocheDorure.voirSommet();
+}
+
 unsigned int Jeu::getNbCartesRessource() const {
     return piocheRessource.getNbCartes();
 }

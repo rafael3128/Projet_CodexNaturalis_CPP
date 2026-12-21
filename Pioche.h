@@ -50,6 +50,10 @@ public:
         return carteTiree;
     }
 
+    const T* voirSommet() const {
+        return estVide() ? nullptr : cartes[nbCartes - 1];
+    }
+
     bool estVide() const {
         return nbCartes == 0;
     }
