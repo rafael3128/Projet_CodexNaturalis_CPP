@@ -138,21 +138,21 @@ bool Plateau::peutPoserA(int x, int y) const {
 // Compter le nombre de symboles d'une ressource spécifique sur tout le plateau
 // 1. Fonction qui compte n'importe quel Symbole sur le plateau
 int Plateau::compterSymboles(Symbole sym) const {
+    if (sym == Symbole::vide) {
+        return 0;
+    }
+
     int total = 0;
 
     for (auto* carte : cartesActives) {
         if (carte == nullptr) continue;
 
         // Récupérer les coins de la carte selon sa face active (recto ou verso)
-        if(carte->getRecto()){
-            const auto& coins = carte->getCoinsRecto();
-
-            // Parcourir chaque coin pour compter les symboles visibles
-            for (const Coin& coin : coins) {
-                if (coin.getEtat() == Etat::visible && coin.getSymbole() == sym) {
-                    total++;
-                }
-                }
+        const auto& coins = carte->getRecto() ? carte->getCoinsRecto() : carte->getCoinsVerso();
+        for (const Coin& coin : coins) {
+            if (coin.getEtat() == Etat::visible && coin.getSymbole() == sym) {
+                total++;
+            }
         }
 
         // Si la carte est jouée au verso, compter aussi les symboles centraux permanents
@@ -276,12 +276,13 @@ int Plateau::poserCarte(CarteCoins* carte, int x, int y) {
         }
     }
 
-    const int pointsGagnes = calculerScorePlacement(carte, coinsACouvrir.size());
-    
     // --- VALIDATION RÉUSSIE ---
+    // Couvrir les coins avant le calcul de score pour ne pas compter un objet recouvert
     for (Coin* coin : coinsACouvrir) {
         coin->couvrir();
     }
+
+    const int pointsGagnes = calculerScorePlacement(carte, coinsACouvrir.size());
 
     carte->setPlacer();
     carte->setPosition(x, y);
