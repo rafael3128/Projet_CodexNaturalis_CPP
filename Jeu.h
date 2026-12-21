@@ -59,7 +59,7 @@ public:
     void attribuerPoints(unsigned int indexJoueur, int points);
 
     // Déclenche le dernier tour si un joueur atteint >= 20 points
-    void verifierDeclenchementFin();
+    void verifierDeclenchementFin(bool declencheParTybor = false);
 
     bool estDernierTour() const;
     void notifierFinTourJoueur();

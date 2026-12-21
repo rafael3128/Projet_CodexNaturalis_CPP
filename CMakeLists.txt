@@ -31,6 +31,7 @@ target_include_directories(LO21-CodexNaturalis PRIVATE
 add_executable(LO21-CodexNaturalis-Qt
     main_qt.cpp
     FenetrePrincipale.cpp
+    FenetrePrincipale.h
     PlateauGraphique.cpp
     PlateauGraphique.h
     MenuDemarrageWidget.cpp

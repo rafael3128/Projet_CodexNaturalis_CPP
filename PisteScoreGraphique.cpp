@@ -12,7 +12,7 @@
 #include <QString>
 #include <QVBoxLayout>
 
-#include <stdexcept>
+#include "exception.h"
 
 PisteScoreGraphique::PisteScoreGraphique(QWidget* parent)
     : QWidget(parent) {
@@ -132,7 +132,7 @@ void PisteScoreGraphique::rafraichir(
 
         const int position = pion->getPosition();
         if (position < 0 || position >= nombreCases) {
-            throw std::out_of_range("Position de pion hors de la piste de score");
+            throw ExceptionGrave("Position de pion hors de la piste de score");
         }
 
         QString nomPion = QString::fromStdString(pion->getCouleurString());

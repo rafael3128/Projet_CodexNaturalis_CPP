@@ -736,7 +736,7 @@ bool Controleur::lancerBoucleDeJeu() {
                 return false; // Mise en pause : retour à l'accueil sans rien détruire
             }
 
-            if (modeSolo && tybor != nullptr) {
+            if (!jeu->estTerminee() && modeSolo && tybor != nullptr) {
                 tybor->jouerTour(*jeu);
                 attendreEntree("Fin du tour de Tybor. Appuyez sur Entrée pour continuer...");
             }

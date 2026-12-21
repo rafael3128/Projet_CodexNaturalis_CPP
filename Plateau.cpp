@@ -1,6 +1,7 @@
 #include "Plateau.h"
 #include <algorithm>
 #include <ostream>
+#include <unordered_set>
 
 namespace {
     struct VerificationDiagonal {
@@ -420,25 +421,63 @@ int Plateau::evaluerObjectifSchema(const CarteObjectif* carte) const {
         throw ExceptionGrave("Le code de schéma de l'objectif est invalide");
     }
 
-    int occurrences = 0;
+    // 1. Recenser tous les triplets de cartes correspondant au motif
+    std::vector<std::array<const CarteCoins*, 3>> motifs;
     for (const CarteCoins* ancre : cartesActives) {
         if (ancre == nullptr || ancre->getCouleur() != definition->parties[0].couleur) {
             continue;
         }
 
+        std::array<const CarteCoins*, 3> triplet = { nullptr, nullptr, nullptr };
         bool correspondance = true;
-        for (const PartieSchema& partie : definition->parties) {
+        for (std::size_t idx = 0; idx < definition->parties.size(); ++idx) {
+            const PartieSchema& partie = definition->parties[idx];
             const CarteCoins* carteMotif = retrouverCarte(ancre->getPosx() + partie.dx,
                                                           ancre->getPosy() + partie.dy);
             if (carteMotif == nullptr || carteMotif->getCouleur() != partie.couleur) {
                 correspondance = false;
                 break;
             }
+            triplet[idx] = carteMotif;
         }
         if (correspondance) {
-            ++occurrences;
+            motifs.push_back(triplet);
         }
     }
 
-    return occurrences * static_cast<int>(carte->getScore());
+    // 2. Calculer le nombre maximal de motifs disjoints (une carte ne peut compter qu'une fois par objectif)
+    std::unordered_set<const CarteCoins*> utilisees;
+    int maxOccurrences = 0;
+
+    const auto explorer = [&](auto& self, std::size_t index, int courant) -> void {
+        if (courant > maxOccurrences) {
+            maxOccurrences = courant;
+        }
+        if (index >= motifs.size()) {
+            return;
+        }
+        if (courant + static_cast<int>(motifs.size() - index) <= maxOccurrences) {
+            return;
+        }
+
+        const auto& motif = motifs[index];
+        const bool disponible = (utilisees.find(motif[0]) == utilisees.end())
+                             && (utilisees.find(motif[1]) == utilisees.end())
+                             && (utilisees.find(motif[2]) == utilisees.end());
+
+        if (disponible) {
+            utilisees.insert(motif[0]);
+            utilisees.insert(motif[1]);
+            utilisees.insert(motif[2]);
+            self(self, index + 1, courant + 1);
+            utilisees.erase(motif[0]);
+            utilisees.erase(motif[1]);
+            utilisees.erase(motif[2]);
+        }
+
+        self(self, index + 1, courant);
+    };
+
+    explorer(explorer, 0, 0);
+    return maxOccurrences * static_cast<int>(carte->getScore());
 }

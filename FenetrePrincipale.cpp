@@ -772,12 +772,73 @@ void FenetrePrincipale::afficherFinDePartie() {
     if (jeu == nullptr) return;
 
     std::ostringstream oss;
-    for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
-        Joueur& j = jeu->getJoueur(i);
-        oss << j.getNom() << " : " << j.calculScoreFinal() << " pts\n";
-    }
-    if (controleur.estModeSolo() && controleur.getTybor() != nullptr) {
-        oss << "Tybor Kwelein : " << controleur.getTybor()->getScore() << " pts\n";
+    try {
+        oss << "=== SCORES FINAUX ===\n\n";
+
+        if (controleur.estModeSolo() && controleur.getTybor() != nullptr) {
+            Joueur& humain = jeu->getJoueur(0);
+            const int scoreBase = humain.getScore();
+            const int scoreHumain = humain.calculScoreFinal();
+            const int bonusObj = scoreHumain - scoreBase;
+            const int scoreTybor = static_cast<int>(controleur.getTybor()->getScore());
+
+            oss << humain.getNom() << " : " << scoreHumain << " pts"
+                << " (" << scoreBase << " + " << bonusObj << " pts d'objectifs)\n";
+            oss << "Tybor Kwelein : " << scoreTybor << " pts (aucun objectif final)\n\n";
+
+            if (scoreHumain > scoreTybor) {
+                oss << "Vainqueur : " << humain.getNom() << " bat Tybor Kwelein !";
+            } else if (scoreHumain < scoreTybor) {
+                oss << "Vainqueur : Tybor Kwelein remporte la partie !";
+            } else {
+                oss << "Égalité parfaite (" << scoreHumain << " pts partout) !";
+            }
+        } else {
+            std::vector<std::pair<std::string, int>> scoresFinaux;
+            int meilleurScore = -1;
+
+            for (unsigned int i = 0; i < jeu->getNbJoueurs(); ++i) {
+                Joueur& j = jeu->getJoueur(i);
+                const int scoreBase = j.getScore();
+                const int scoreFinal = j.calculScoreFinal();
+                const int bonusObj = scoreFinal - scoreBase;
+                oss << j.getNom() << " : " << scoreFinal << " pts"
+                    << " (" << scoreBase << " + " << bonusObj << " pts d'objectifs)\n";
+                scoresFinaux.push_back({ j.getNom(), scoreFinal });
+                if (scoreFinal > meilleurScore) {
+                    meilleurScore = scoreFinal;
+                }
+            }
+
+            std::vector<std::string> gagnants;
+            for (const auto& [nom, score] : scoresFinaux) {
+                if (score == meilleurScore) {
+                    gagnants.push_back(nom);
+                }
+            }
+
+            oss << "\n";
+            if (gagnants.size() == 1) {
+                oss << "Vainqueur : " << gagnants[0]
+                    << " avec " << meilleurScore << " points !";
+            } else if (gagnants.size() > 1) {
+                oss << "Égalité entre ";
+                for (std::size_t i = 0; i < gagnants.size(); ++i) {
+                    if (i > 0) oss << ", ";
+                    oss << gagnants[i];
+                }
+                oss << " avec " << meilleurScore << " points !";
+            }
+        }
+    } catch (const ExceptionGrave& e) {
+        QMessageBox::critical(this, "Erreur critique", QString::fromStdString(e.getMessage()));
+        plateau->reinitialiser();
+        controleur.terminerPartieQt();
+        phaseTour = PhaseTour::PoserCarte;
+        suivreJoueurCourant = true;
+        indexPlateauAffiche = 0;
+        afficherMenuAccueil();
+        return;
     }
 
     QMessageBox::information(this, "Fin de partie", QString::fromStdString(oss.str()));

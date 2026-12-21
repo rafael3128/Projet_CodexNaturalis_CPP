@@ -105,10 +105,14 @@ void Jeu::attribuerPoints(unsigned int indexJoueur, int points) {
 }
 
 // Déclenche le dernier tour si un joueur atteint >= 20 points
-void Jeu::verifierDeclenchementFin() {
+void Jeu::verifierDeclenchementFin(bool declencheParTybor) {
     if (!dernierTourActif && pisteScore.estFinDePartie()) {
         dernierTourActif = true;
-        toursRestantsDernierTour = (nbJoueurs > 0) ? (nbJoueurs - 1) : 0;
+        if (declencheParTybor) {
+            toursRestantsDernierTour = nbJoueurs;
+        } else {
+            toursRestantsDernierTour = (nbJoueurs > 0) ? (nbJoueurs - 1) : 0;
+        }
     }
 }
 

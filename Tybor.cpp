@@ -16,7 +16,7 @@ namespace {
                       << dorure->getScore() << " points.\n";
             tybor.ajouterPoints(jeu, dorure->getScore());
             jeu.prendreDorureVisible(colonne);
-            jeu.verifierDeclenchementFin();
+            jeu.verifierDeclenchementFin(true);
             return;
         }
 
