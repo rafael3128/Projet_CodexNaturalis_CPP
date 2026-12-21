@@ -2,11 +2,9 @@
 #include "Plateau.h"
 #include "cartesgraphiques.h"
 
-#include <QBrush>
 #include <QApplication>
 #include <QColor>
 #include <QGraphicsItem>
-#include <QGraphicsRectItem>
 #include <QGraphicsScene>
 #include <QMouseEvent>
 #include <QPen>
@@ -26,9 +24,6 @@ PlateauGraphique::PlateauGraphique(QWidget* parent)
 void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
     const QPen penJouable(QColor("#b7b7b7"));
     const QPen penAutre(QColor("#cbc5b6"));
-    const QBrush fondJouable(QColor("#f4f1e8"));
-    const QBrush fondAutre(QColor("#e1dccf"));
-
     for (int y = minY; y <= maxY; ++y) {
         for (int x = minX; x <= maxX; ++x) {
             const bool caseJouable = ((x + y) % 2 == 0);
@@ -37,10 +32,10 @@ void PlateauGraphique::dessinerGrille(int minX, int maxX, int minY, int maxY) {
             auto* rect = scene->addRect(
                 pos.x(),
                 pos.y(),
-                pasX,
-                pasY,
+                largeurCarte,
+                hauteurCarte,
                 caseJouable ? penJouable : penAutre,
-                caseJouable ? fondJouable : fondAutre
+                Qt::NoBrush
             );
             rect->setZValue(0);
         }
