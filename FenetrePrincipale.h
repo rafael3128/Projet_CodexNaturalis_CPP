@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QPoint>
 #include <array>
 #include <string>
 #include <utility>
@@ -8,6 +9,7 @@
 #include "Controleur.h"
 
 class QStackedWidget;
+class QEvent;
 class QLabel;
 class QLineEdit;
 class QPushButton;
@@ -27,6 +29,8 @@ class FenetrePrincipale : public QMainWindow {
 public:
     explicit FenetrePrincipale(QWidget* parent = nullptr);
    
+protected:
+    bool eventFilter(QObject* watched, QEvent* event) override;
 
 private slots:
     void onPlateauJoueurChange(int index);
@@ -41,7 +45,6 @@ private slots:
     void afficherMenuAccueil();
     void afficherVueJeu();
 
-    void poserCarteSelectionnee();
     void onCartePiochee(int choixPioche);
 
 private:
@@ -62,10 +65,13 @@ private:
     void executerTourTyborEtSuivant();
     void afficherFinDePartie();
     void poserCarteSelectionnee(int x, int y);
+    void selectionnerCarteMain(int index);
 
     Controleur controleur;
     PhaseTour phaseTour = PhaseTour::PoserCarte;
     int indexCarteSelectionnee = 0;
+    int indexCarteEnCoursGlissement = -1;
+    QPoint positionAppuiCarte;
 
     // État temporaire de la configuration en cours
     bool configSolo = true;
@@ -111,7 +117,4 @@ private:
 
     std::vector<QPushButton*> btnsMain;
     QCheckBox* chkRecto = nullptr;
-    QSpinBox* spnCoordX = nullptr;
-    QSpinBox* spnCoordY = nullptr;
-    QPushButton* btnPoser = nullptr;
 };

@@ -5,11 +5,16 @@
 #include <QBrush>
 #include <QApplication>
 #include <QColor>
+#include <QDragEnterEvent>
+#include <QDragMoveEvent>
+#include <QDropEvent>
 #include <QGraphicsItem>
 #include <QGraphicsRectItem>
 #include <QGraphicsScene>
+#include <QMimeData>
 #include <QMouseEvent>
 #include <QPen>
+#include <QString>
 #include <algorithm>
 #include <cmath>
 
@@ -18,6 +23,8 @@ PlateauGraphique::PlateauGraphique(QWidget* parent)
     setScene(scene);
     setRenderHint(QPainter::Antialiasing);
     setDragMode(QGraphicsView::ScrollHandDrag);
+    setAcceptDrops(true);
+    viewport()->setAcceptDrops(true);
     dessinerGrille(-3, 3, -2, 2);
     scene->setSceneRect(scene->itemsBoundingRect().adjusted(-20, -20, 20, 20));
     centerOn(positionCase(0, 0) + QPointF(largeurCarte / 2.0, hauteurCarte / 2.0));
@@ -167,4 +174,48 @@ void PlateauGraphique::mouseReleaseEvent(QMouseEvent* event) {
 
 QGraphicsScene* PlateauGraphique::getScene() const {
     return scene;
+}
+
+void PlateauGraphique::dragEnterEvent(QDragEnterEvent* event) {
+    if (event != nullptr && event->mimeData()->hasFormat(QString::fromLatin1(mimeTypeCarteMain))) {
+        event->acceptProposedAction();
+        return;
+    }
+    if (event != nullptr) {
+        event->ignore();
+    }
+}
+
+void PlateauGraphique::dragMoveEvent(QDragMoveEvent* event) {
+    if (event != nullptr && event->mimeData()->hasFormat(QString::fromLatin1(mimeTypeCarteMain))) {
+        event->acceptProposedAction();
+        return;
+    }
+    if (event != nullptr) {
+        event->ignore();
+    }
+}
+
+void PlateauGraphique::dropEvent(QDropEvent* event) {
+    if (event == nullptr
+        || !event->mimeData()->hasFormat(QString::fromLatin1(mimeTypeCarteMain))) {
+        if (event != nullptr) {
+            event->ignore();
+        }
+        return;
+    }
+
+    bool indexValide = false;
+    const int indexCarte = event->mimeData()
+        ->data(QString::fromLatin1(mimeTypeCarteMain))
+        .toInt(&indexValide);
+    const QPointF positionScene = mapToScene(event->position().toPoint());
+    if (!indexValide || !scene->sceneRect().contains(positionScene)) {
+        event->ignore();
+        return;
+    }
+
+    const QPoint caseCible = coordonneesCase(positionScene);
+    emit carteDeposee(indexCarte, caseCible.x(), caseCible.y());
+    event->acceptProposedAction();
 }

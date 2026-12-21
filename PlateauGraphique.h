@@ -6,7 +6,10 @@
 
 class QGraphicsItem;
 class QGraphicsScene;
+class QDragEnterEvent;
+class QDragMoveEvent;
 class QMouseEvent;
+class QDropEvent;
 class CarteCoinsGraphique;
 class Plateau;
 
@@ -14,6 +17,8 @@ class PlateauGraphique : public QGraphicsView {
     Q_OBJECT
 
 public:
+    static constexpr const char* mimeTypeCarteMain = "application/x-lo21-codexnaturalis-carte-main";
+
     explicit PlateauGraphique(QWidget* parent = nullptr);
 
     void rafraichir(Plateau& plateau);
@@ -24,8 +29,12 @@ public:
 
 signals:
     void caseSelectionnee(int x, int y);
+    void carteDeposee(int indexCarte, int x, int y);
 
 protected:
+    void dragEnterEvent(QDragEnterEvent* event) override;
+    void dragMoveEvent(QDragMoveEvent* event) override;
+    void dropEvent(QDropEvent* event) override;
     void mousePressEvent(QMouseEvent* event) override;
     void mouseReleaseEvent(QMouseEvent* event) override;
 

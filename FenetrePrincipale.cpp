@@ -8,9 +8,15 @@
 #include "cartesgraphiques.h"
 #include "cartes.h"
 
-#include <QIcon>
+#include <QApplication>
+#include <QByteArray>
 #include <QCheckBox>
 #include <QComboBox>
+#include <QDrag>
+#include <QEvent>
+#include <QIcon>
+#include <QMimeData>
+#include <QMouseEvent>
 #include <QSignalBlocker>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -26,6 +32,7 @@
 #include <QWidget>
 #include <algorithm>
 #include <array>
+#include <iterator>
 #include <sstream>
 
 namespace {
@@ -280,14 +287,12 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
         btn->setIconSize(QSize(85, 60));
         btn->setFixedSize(98, 70);
         btn->setCheckable(true);
+        btn->installEventFilter(this);
         btnsMain.push_back(btn);
         zoneMain->addWidget(btn);
 
         connect(btn, &QPushButton::clicked, this, [this, i]() {
-            indexCarteSelectionnee = i;
-            for (int k = 0; k < static_cast<int>(btnsMain.size()); ++k) {
-                btnsMain[k]->setChecked(k == i);
-            }
+            selectionnerCarteMain(i);
         });
     }
 
@@ -295,29 +300,8 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
     chkRecto->setChecked(true);
     connect(chkRecto, &QCheckBox::toggled, this, &FenetrePrincipale::rafraichirInterface);
 
-    auto* lblCoordX = new QLabel("X :", pageJeu);
-    spnCoordX = new QSpinBox(pageJeu);
-    spnCoordX->setRange(-20, 20);
-    spnCoordX->setFixedWidth(68);
-
-    auto* lblCoordY = new QLabel("Y :", pageJeu);
-    spnCoordY = new QSpinBox(pageJeu);
-    spnCoordY->setRange(-20, 20);
-    spnCoordY->setFixedWidth(68);
-
-    btnPoser = new QPushButton("Poser la carte", pageJeu);
-    btnPoser->setFixedHeight(34);
-
     zoneMain->addSpacing(16);
     zoneMain->addWidget(chkRecto);
-    zoneMain->addSpacing(12);
-    zoneMain->addWidget(lblCoordX);
-    zoneMain->addWidget(spnCoordX);
-    zoneMain->addSpacing(8);
-    zoneMain->addWidget(lblCoordY);
-    zoneMain->addWidget(spnCoordY);
-    zoneMain->addSpacing(12);
-    zoneMain->addWidget(btnPoser);
     zoneMain->addStretch();
     layoutJeu->addLayout(zoneMain);
 
@@ -349,9 +333,6 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
             this, &FenetrePrincipale::retourSaisieJoueur);
     connect(btnMenu, &QPushButton::clicked,
             this, &FenetrePrincipale::afficherMenuAccueil);
-    connect(btnPoser, &QPushButton::clicked, this, [this]() {
-        poserCarteSelectionnee();
-    });
     connect(plateau, &PlateauGraphique::caseSelectionnee, this, [this](int x, int y) {
         const Jeu* jeu = controleur.getJeu();
         if (phaseTour == PhaseTour::PoserCarte
@@ -359,6 +340,20 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
             && indexPlateauAffiche == jeu->getIndexJoueurCourant()) {
             poserCarteSelectionnee(x, y);
         }
+    });
+    connect(plateau, &PlateauGraphique::carteDeposee, this, [this](int indexCarte, int x, int y) {
+        const Jeu* jeu = controleur.getJeu();
+        if (phaseTour != PhaseTour::PoserCarte
+            || jeu == nullptr
+            || indexPlateauAffiche != jeu->getIndexJoueurCourant()
+            || indexCarte < 0
+            || indexCarte >= static_cast<int>(btnsMain.size())
+            || !btnsMain[static_cast<std::size_t>(indexCarte)]->isEnabled()) {
+            return;
+        }
+
+        selectionnerCarteMain(indexCarte);
+        poserCarteSelectionnee(x, y);
     });
     connect(piocheWidget, &PiocheWidget::cartePiochee,
             this, &FenetrePrincipale::onCartePiochee);
@@ -368,6 +363,64 @@ FenetrePrincipale::FenetrePrincipale(QWidget* parent)
         this, &FenetrePrincipale::revenirSurMonPlateau);
 
     afficherMenuAccueil();
+}
+
+bool FenetrePrincipale::eventFilter(QObject* watched, QEvent* event) {
+    auto* button = qobject_cast<QPushButton*>(watched);
+    const auto buttonIt = std::find(btnsMain.begin(), btnsMain.end(), button);
+    if (buttonIt == btnsMain.end()) {
+        return QMainWindow::eventFilter(watched, event);
+    }
+
+    if (event->type() != QEvent::MouseButtonPress
+        && event->type() != QEvent::MouseMove
+        && event->type() != QEvent::MouseButtonRelease) {
+        return QMainWindow::eventFilter(watched, event);
+    }
+
+    const int index = static_cast<int>(std::distance(btnsMain.begin(), buttonIt));
+    auto* mouseEvent = static_cast<QMouseEvent*>(event);
+
+    if (event->type() == QEvent::MouseButtonPress) {
+        indexCarteEnCoursGlissement = -1;
+        const Jeu* jeu = controleur.getJeu();
+        if (mouseEvent->button() == Qt::LeftButton
+            && button->isEnabled()
+            && phaseTour == PhaseTour::PoserCarte
+            && jeu != nullptr
+            && indexPlateauAffiche == jeu->getIndexJoueurCourant()) {
+            indexCarteEnCoursGlissement = index;
+            positionAppuiCarte = mouseEvent->position().toPoint();
+            selectionnerCarteMain(index);
+        }
+    } else if (event->type() == QEvent::MouseMove
+        && indexCarteEnCoursGlissement == index
+        && (mouseEvent->buttons() & Qt::LeftButton)
+        && (mouseEvent->position().toPoint() - positionAppuiCarte).manhattanLength()
+            >= QApplication::startDragDistance()) {
+        QDrag drag(button);
+        auto* mimeData = new QMimeData();
+        mimeData->setData(
+            QByteArray(PlateauGraphique::mimeTypeCarteMain),
+            QByteArray::number(index)
+        );
+        drag.setMimeData(mimeData);
+
+        const QPixmap pixmap = button->icon().pixmap(button->iconSize());
+        if (!pixmap.isNull()) {
+            drag.setPixmap(pixmap);
+            drag.setHotSpot(QPoint(pixmap.width() / 2, pixmap.height() / 2));
+        }
+
+        drag.exec(Qt::MoveAction);
+        indexCarteEnCoursGlissement = -1;
+        return true;
+    } else if (event->type() == QEvent::MouseButtonRelease
+        && mouseEvent->button() == Qt::LeftButton) {
+        indexCarteEnCoursGlissement = -1;
+    }
+
+    return QMainWindow::eventFilter(watched, event);
 }
 
 void FenetrePrincipale::ouvrirConfigurationPartie() {
@@ -603,8 +656,15 @@ void FenetrePrincipale::afficherVueJeu() {
     pileEcrans->setCurrentWidget(pageJeu);
 }
 
-void FenetrePrincipale::poserCarteSelectionnee() {
-    poserCarteSelectionnee(spnCoordX->value(), spnCoordY->value());
+void FenetrePrincipale::selectionnerCarteMain(int index) {
+    if (index < 0 || index >= static_cast<int>(btnsMain.size())) {
+        return;
+    }
+
+    indexCarteSelectionnee = index;
+    for (int i = 0; i < static_cast<int>(btnsMain.size()); ++i) {
+        btnsMain[static_cast<std::size_t>(i)]->setChecked(i == index);
+    }
 }
 
 void FenetrePrincipale::poserCarteSelectionnee(int x, int y) {
@@ -612,15 +672,6 @@ void FenetrePrincipale::poserCarteSelectionnee(int x, int y) {
     if (jeu == nullptr || phaseTour != PhaseTour::PoserCarte || indexCarteSelectionnee < 0) {
         return;
     }
-
-    if (x < spnCoordX->minimum() || x > spnCoordX->maximum()) {
-        spnCoordX->setRange(std::min(spnCoordX->minimum(), x), std::max(spnCoordX->maximum(), x));
-    }
-    if (y < spnCoordY->minimum() || y > spnCoordY->maximum()) {
-        spnCoordY->setRange(std::min(spnCoordY->minimum(), y), std::max(spnCoordY->maximum(), y));
-    }
-    spnCoordX->setValue(x);
-    spnCoordY->setValue(y);
 
     const unsigned int idxJoueur = jeu->getIndexJoueurCourant();
     try {
@@ -758,7 +809,7 @@ void FenetrePrincipale::rafraichirInterface() {
     const QString aideDepart = (phaseTour == PhaseTour::PoserCarte && nbCartesPlateau == 1)
         ? " — Cliquez sur la carte de départ pour la retourner, puis cliquez sur la case cible"
         : (phaseTour == PhaseTour::PoserCarte
-            ? " — Sélectionnez une carte, puis cliquez sur le plateau pour la poser"
+            ? " — Glissez une carte sur le plateau ou sélectionnez-la puis cliquez sur une case"
             : "");
 
     const QString suffixeConsultation = vueAdverse
@@ -892,6 +943,5 @@ void FenetrePrincipale::rafraichirInterface() {
         }
     }
 
-    btnPoser->setEnabled(peutPoser);
     piocheWidget->rafraichir(jeu, phaseTour == PhaseTour::PiocherCarte);
 }
