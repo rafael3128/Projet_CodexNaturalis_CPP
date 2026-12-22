@@ -43,6 +43,9 @@ build/
 Build/
 build-*/
 
+# Local IDE configuration
+.vscode/
+
 # CMake generated files
 CMakeFiles/
 CMakeCache.txt
@@ -69,6 +72,8 @@ Testing/
 
 # Exécutable compilé
 codex_naturalis
+main
+main.dSYM/
 
 # Fichiers de configuration locale de Qt Creator (NE JAMAIS COMMIT)
 *.user
